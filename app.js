@@ -1,0 +1,528 @@
+(() => {
+  "use strict";
+
+  const WIDTH = 816;
+  const HEIGHT = 1056;
+  const STORAGE_KEY = "openpublisher.document.v1";
+  const $ = (selector) => document.querySelector(selector);
+  const uid = () => `item-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const text = (html, x, y, w, h, extra = {}) => ({
+    id: uid(), type: "text", x, y, w, h, html, font: "Georgia", size: 20,
+    color: "#354b3c", align: "left", ...extra
+  });
+  const shape = (x, y, w, h, color, extra = {}) => ({ id: uid(), type: "shape", x, y, w, h, color, ...extra });
+  const page = (elements = []) => ({ id: uid(), elements });
+
+  function makeDocument(template) {
+    if (template === "blank") return { name: "Untitled publication", pages: [page()] };
+    if (template === "script") {
+      return { name: "A most mysterious evening", pages: [
+        page([
+          shape(54, 54, 708, 948, "#faf8f3"),
+          shape(84, 84, 648, 888, "transparent", { border: "#b9a895" }),
+          text("THE STORY BEGINS", 130, 212, 556, 30, { font: "Arial", size: 13, color: "#927c67", align: "center" }),
+          text("A most<br>mysterious<br>evening", 130, 310, 556, 200, { size: 56, color: "#594b40", align: "center" }),
+          shape(370, 565, 76, 2, "#b9a895"),
+          text("A SCRIPT", 180, 600, 456, 30, { font: "Arial", size: 13, color: "#927c67", align: "center" }),
+          text("Written by you", 180, 840, 456, 40, { size: 18, color: "#927c67", align: "center" })
+        ]),
+        page([
+          text("ACT ONE", 74, 74, 668, 36, { font: "Arial", size: 14, color: "#927c67" }),
+          text("The scene is set", 74, 125, 668, 60, { size: 32, color: "#594b40" }),
+          shape(74, 199, 668, 2, "#ded4c7"),
+          text("<b>NARRATOR</b><br>It was an evening like any other... or so it seemed.<br><br><b>CHARACTER</b><br>Is everyone here? Then let us begin.", 74, 245, 668, 600, { size: 20, color: "#554d47" })
+        ])
+      ] };
+    }
+    return { name: "Sunday gathering", pages: [page([
+      shape(44, 44, 728, 968, "#f7f8f1"),
+      shape(69, 69, 678, 918, "transparent", { border: "#cbd8c5" }),
+      text("✦", 358, 128, 100, 45, { size: 28, color: "#92a989", align: "center" }),
+      text("A TIME TO COME TOGETHER", 140, 215, 536, 28, { font: "Arial", size: 12, color: "#7c967d", align: "center" }),
+      text("Sunday<br>gathering", 115, 274, 586, 155, { size: 58, color: "#3d5945", align: "center" }),
+      shape(372, 465, 72, 2, "#a9bda4"),
+      text("A moment for faith, fellowship,<br>and being together.", 160, 500, 496, 76, { size: 21, color: "#7c8e79", align: "center" }),
+      text("ORDER OF SERVICE", 170, 660, 476, 30, { font: "Arial", size: 12, color: "#78917a", align: "center" }),
+      text("Welcome &amp; opening prayer<br>Hymn and scripture<br>Message<br>Closing blessing", 150, 706, 516, 150, { size: 19, color: "#526b55", align: "center" }),
+      text("ALL ARE WELCOME", 180, 927, 456, 24, { font: "Arial", size: 11, color: "#96aa91", align: "center" })
+    ])] };
+  }
+
+  let doc;
+  let currentPage = 0;
+  let selectedId = null;
+  let editingId = null;
+  let zoom = 1;
+  let fitMode = true;
+  let savedRange = null;
+  let saveTimer;
+  let toastTimer;
+  let storageAvailable = true;
+  let protectStoredDocument = false;
+
+  function notify(message) {
+    const toast = $("#toast");
+    toast.textContent = message;
+    toast.classList.add("visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("visible"), 3000);
+  }
+
+  function cleanHTML(html) {
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    const allowed = new Set(["B", "STRONG", "I", "EM", "U", "S", "BR", "DIV", "P", "SPAN", "FONT"]);
+    function clean(node) {
+      for (const child of [...node.childNodes]) {
+        if (child.nodeType === Node.TEXT_NODE) continue;
+        if (child.nodeType !== Node.ELEMENT_NODE) { child.remove(); continue; }
+        if (!allowed.has(child.tagName)) {
+          if (["SCRIPT", "STYLE", "IFRAME", "OBJECT", "SVG", "MATH"].includes(child.tagName)) child.remove();
+          else { clean(child); child.replaceWith(...child.childNodes); }
+          continue;
+        }
+        const style = child.getAttribute("style") || "";
+        const color = child.getAttribute("color");
+        const face = child.getAttribute("face");
+        const size = child.getAttribute("size");
+        for (const attribute of [...child.attributes]) child.removeAttribute(attribute.name);
+        const probe = document.createElement("span");
+        probe.style.cssText = style;
+        for (const property of ["color", "font-family", "font-size", "font-weight", "font-style", "text-decoration", "text-align"]) {
+          if (probe.style.getPropertyValue(property) && !/url|expression|var\(/i.test(probe.style.getPropertyValue(property))) {
+            child.style.setProperty(property, probe.style.getPropertyValue(property));
+          }
+        }
+        if (child.tagName === "FONT") {
+          if (color && /^#[\da-f]{3,8}$/i.test(color)) child.setAttribute("color", color);
+          if (face && /^[\w ,'-]{1,60}$/.test(face)) child.setAttribute("face", face);
+          if (size && /^[1-7]$/.test(size)) child.setAttribute("size", size);
+        }
+        clean(child);
+      }
+    }
+    clean(root);
+    return root.innerHTML;
+  }
+
+  function validateDocument(input) {
+    if (!input || typeof input.name !== "string" || !Array.isArray(input.pages) || input.pages.length < 1 || input.pages.length > 100) throw new Error("Invalid project");
+    const fonts = ["Georgia", "Arial", "Verdana", "Times New Roman", "Trebuchet MS", "Courier New"];
+    const color = (value, fallback) => typeof value === "string" && (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value) || value === "transparent") ? value : fallback;
+    return {
+      name: input.name.slice(0, 120),
+      pages: input.pages.map((p) => {
+        if (!p || !Array.isArray(p.elements) || p.elements.length > 500) throw new Error("Invalid page");
+        return page(p.elements.map((e) => {
+          if (!e || !["text", "shape", "image"].includes(e.type) || !["x", "y", "w", "h"].every((key) => Number.isFinite(e[key]))) throw new Error("Invalid element");
+          const item = { id: uid(), type: e.type, x: clamp(e.x, -WIDTH, WIDTH), y: clamp(e.y, -HEIGHT, HEIGHT), w: clamp(e.w, 10, WIDTH * 2), h: clamp(e.h, 10, HEIGHT * 2) };
+          if (e.type === "text") {
+            if (typeof e.html !== "string" || e.html.length > 1000000) throw new Error("Invalid text");
+            Object.assign(item, { html: cleanHTML(e.html), font: fonts.includes(e.font) ? e.font : "Georgia", size: clamp(Number(e.size) || 20, 8, 120), color: color(e.color, "#354b3c"), align: ["left", "center", "right"].includes(e.align) ? e.align : "left" });
+          } else if (e.type === "shape") {
+            item.color = color(e.color, "#dce9dc");
+            if (e.border) item.border = color(e.border, "#a9bda4");
+          } else {
+            if (typeof e.src !== "string" || !/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=\r\n]+$/i.test(e.src) || e.src.length > 15000000) throw new Error("Invalid image");
+            item.src = e.src;
+          }
+          return item;
+        }));
+      })
+    };
+  }
+
+  function saveLocal() {
+    clearTimeout(saveTimer);
+    if (protectStoredDocument) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
+      storageAvailable = true;
+      $("#save-status").innerHTML = '<svg><use href="#i-check"></use></svg> Saved locally';
+    } catch {
+      storageAvailable = false;
+      $("#save-status").textContent = "Not saved locally — download a backup";
+    }
+  }
+  function changed() {
+    protectStoredDocument = false;
+    $("#save-status").textContent = storageAvailable ? "Saving..." : "Not saved locally — download a backup";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveLocal, 350);
+  }
+  function current() { return doc.pages[currentPage]; }
+  function selected() { return current().elements.find((item) => item.id === selectedId); }
+
+  function elementNode(item, interactive = false) {
+    const el = document.createElement("div");
+    el.className = "element";
+    el.style.cssText = `left:${item.x}px;top:${item.y}px;width:${item.w}px;height:${item.h}px;`;
+    if (item.type === "text") {
+      const content = document.createElement("div");
+      content.className = "element-text";
+      content.style.fontFamily = item.font;
+      content.style.fontSize = `${item.size}px`;
+      content.style.color = item.color;
+      content.style.textAlign = item.align;
+      content.innerHTML = item.html;
+      el.append(content);
+    } else if (item.type === "shape") {
+      el.style.background = item.color;
+      if (item.border) el.style.border = `1px solid ${item.border}`;
+    } else {
+      const img = document.createElement("img");
+      img.src = item.src;
+      img.alt = "";
+      el.append(img);
+    }
+    if (interactive) {
+      el.dataset.id = item.id;
+      el.setAttribute("aria-label", item.type === "text" ? "Text box" : item.type === "image" ? "Image" : "Shape");
+      if (item.id === selectedId) {
+        el.classList.add("selected");
+        const handle = document.createElement("span");
+        handle.className = "resize-handle";
+        handle.title = "Drag to resize";
+        el.append(handle);
+      }
+      if (item.id === editingId && item.type === "text") {
+        el.classList.add("editing");
+        el.firstChild.contentEditable = "true";
+        el.firstChild.setAttribute("aria-label", "Edit text");
+      }
+    }
+    return el;
+  }
+
+  function renderPage() {
+    const container = $("#page");
+    container.replaceChildren(...current().elements.map((item) => elementNode(item, true)));
+    $("#page-label").textContent = `PAGE ${currentPage + 1}`;
+    $("#page-position").textContent = `Page ${currentPage + 1} of ${doc.pages.length}`;
+    updateToolbar();
+  }
+  function renderThumbnails() {
+    const list = $("#page-list");
+    list.replaceChildren();
+    doc.pages.forEach((p, index) => {
+      const row = document.createElement("div");
+      row.className = `page-item${index === currentPage ? " selected" : ""}`;
+      row.setAttribute("role", "button");
+      row.tabIndex = 0;
+      row.setAttribute("aria-label", `Go to page ${index + 1}`);
+      const number = document.createElement("span");
+      number.className = "page-number";
+      number.textContent = index + 1;
+      const thumb = document.createElement("div");
+      thumb.className = "thumbnail";
+      const content = document.createElement("div");
+      content.className = "thumbnail-content";
+      content.append(...p.elements.map((item) => elementNode(item)));
+      thumb.append(content);
+      const details = document.createElement("div");
+      details.className = "page-item-details";
+      details.innerHTML = `<strong>Page ${index + 1}</strong>Letter`;
+      if (doc.pages.length > 1) {
+        const remove = document.createElement("button");
+        remove.className = "page-delete";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (!confirm(`Remove page ${index + 1}?`)) return;
+          doc.pages.splice(index, 1);
+          if (currentPage > index) currentPage--;
+          else if (currentPage >= doc.pages.length) currentPage = doc.pages.length - 1;
+          selectedId = editingId = null;
+          changed(); render();
+        });
+        details.append(document.createElement("br"), remove);
+      }
+      const select = () => { currentPage = index; selectedId = editingId = null; savedRange = null; render(); };
+      row.addEventListener("click", select);
+      row.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); } });
+      row.append(number, thumb, details);
+      list.append(row);
+    });
+    $("#page-count").textContent = doc.pages.length;
+  }
+  function updateToolbar() {
+    const item = selected();
+    const isText = item && item.type === "text";
+    $("#selection-hint").textContent = item ? (isText ? "Double-click to edit text" : `${item.type === "image" ? "Image" : "Shape"} selected`) : "Select an element to edit";
+    for (const control of document.querySelectorAll("#font-family, #font-size, [data-command], [data-align]")) control.disabled = !isText;
+    $("#text-color").disabled = !item || item.type === "image";
+    $("#duplicate-object").disabled = !item;
+    $("#delete-object").disabled = !item;
+    if (isText) {
+      $("#font-family").value = item.font;
+      $("#font-size").value = item.size;
+      $("#text-color").value = item.color === "transparent" ? "#354b3c" : item.color;
+      $(".color-control").style.setProperty("--text-color", item.color);
+    } else if (item && item.type === "shape") {
+      $("#text-color").value = item.color === "transparent" ? "#ffffff" : item.color;
+      $(".color-control").style.setProperty("--text-color", item.color);
+    }
+  }
+  function updateZoom() {
+    if (fitMode) zoom = clamp(($("#canvas-area").clientWidth - 96) / WIDTH, .3, 1);
+    $("#page").style.transform = `scale(${zoom})`;
+    $("#page-wrap").style.width = `${WIDTH * zoom}px`;
+    $("#page-wrap").style.height = `${HEIGHT * zoom}px`;
+    $("#zoom-label").textContent = `${Math.round(zoom * 100)}%`;
+  }
+  function render() {
+    $("#document-name").value = doc.name;
+    renderPage(); renderThumbnails(); updateZoom();
+  }
+  function addElement(item) {
+    current().elements.push(item);
+    selectedId = item.id; editingId = null; savedRange = null;
+    changed(); renderPage(); renderThumbnails();
+  }
+  function endEditing() {
+    if (!editingId) return;
+    const item = selected();
+    const content = $("#page .editing .element-text");
+    if (item && content) item.html = cleanHTML(content.innerHTML);
+    editingId = null; savedRange = null;
+  }
+  function selectItem(id) {
+    if (selectedId !== id) endEditing();
+    selectedId = id;
+    renderPage();
+  }
+  function beginEditing(item, el) {
+    editingId = item.id;
+    el.classList.add("editing");
+    const content = el.querySelector(".element-text");
+    content.contentEditable = "true";
+    content.setAttribute("aria-label", "Edit text");
+    content.focus();
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(content); range.collapse(false);
+    selection.removeAllRanges(); selection.addRange(range);
+  }
+  function addPage() {
+    endEditing();
+    doc.pages.splice(currentPage + 1, 0, page());
+    currentPage++; selectedId = null;
+    changed(); render();
+  }
+  function removeSelected() {
+    if (!selected()) return;
+    current().elements = current().elements.filter((item) => item.id !== selectedId);
+    selectedId = editingId = null; savedRange = null;
+    changed(); renderPage(); renderThumbnails();
+  }
+  function duplicateSelected() {
+    const item = selected();
+    if (!item) return;
+    endEditing();
+    const copy = { ...item, id: uid(), x: clamp(item.x + 20, 0, WIDTH - 20), y: clamp(item.y + 20, 0, HEIGHT - 20) };
+    addElement(copy);
+  }
+
+  $("#page").addEventListener("pointerdown", (event) => {
+    const el = event.target.closest(".element");
+    if (!el) { endEditing(); selectedId = null; renderPage(); return; }
+    const id = el.dataset.id;
+    if (editingId === id && !event.target.classList.contains("resize-handle") && event.target.closest(".element-text")) return;
+    const resize = event.target.classList.contains("resize-handle");
+    if (selectedId !== id) selectItem(id);
+    const item = selected();
+    if (!item || event.button !== 0) return;
+    event.preventDefault();
+    const startX = event.clientX, startY = event.clientY;
+    const initial = { x: item.x, y: item.y, w: item.w, h: item.h };
+    const active = $("#page").querySelector(`[data-id="${item.id}"]`);
+    active.setPointerCapture(event.pointerId);
+    const move = (e) => {
+      const dx = (e.clientX - startX) / zoom, dy = (e.clientY - startY) / zoom;
+      if (resize) {
+        item.w = clamp(initial.w + dx, 20, WIDTH - item.x);
+        item.h = clamp(initial.h + dy, 20, HEIGHT - item.y);
+      } else {
+        item.x = clamp(initial.x + dx, 0, Math.max(0, WIDTH - item.w));
+        item.y = clamp(initial.y + dy, 0, Math.max(0, HEIGHT - item.h));
+      }
+      Object.assign(active.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.w}px`, height: `${item.h}px` });
+    };
+    const finish = () => {
+      active.removeEventListener("pointermove", move);
+      active.removeEventListener("pointerup", finish);
+      active.removeEventListener("pointercancel", finish);
+      changed(); renderThumbnails();
+    };
+    active.addEventListener("pointermove", move);
+    active.addEventListener("pointerup", finish);
+    active.addEventListener("pointercancel", finish);
+  });
+  $("#page").addEventListener("dblclick", (event) => {
+    const el = event.target.closest(".element");
+    if (!el) return;
+    const item = current().elements.find((entry) => entry.id === el.dataset.id);
+    if (item && item.type === "text") beginEditing(item, el);
+  });
+  $("#page").addEventListener("input", (event) => {
+    const item = selected();
+    if (item && editingId === item.id && event.target.classList.contains("element-text")) {
+      item.html = cleanHTML(event.target.innerHTML);
+      changed(); renderThumbnails();
+    }
+  });
+  document.addEventListener("selectionchange", () => {
+    const selection = window.getSelection();
+    const content = $("#page .editing .element-text");
+    if (content && selection.rangeCount && content.contains(selection.anchorNode) && content.contains(selection.focusNode)) {
+      savedRange = selection.isCollapsed ? null : selection.getRangeAt(0).cloneRange();
+    }
+  });
+  function applyFormat(command, value) {
+    const item = selected();
+    if (!item || item.type !== "text") return;
+    let content = $("#page .editing .element-text");
+    if (content && savedRange && content.contains(savedRange.commonAncestorContainer)) {
+      content.focus();
+      const selection = window.getSelection();
+      selection.removeAllRanges(); selection.addRange(savedRange);
+      document.execCommand(command, false, value || null);
+      savedRange = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+      item.html = cleanHTML(content.innerHTML);
+    } else if (command === "bold" || command === "italic" || command === "underline") {
+      const tag = { bold: "b", italic: "i", underline: "u" }[command];
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = item.html;
+      if (wrapper.childNodes.length === 1 && wrapper.firstElementChild && wrapper.firstElementChild.tagName.toLowerCase() === tag) {
+        item.html = wrapper.firstElementChild.innerHTML;
+      } else item.html = `<${tag}>${item.html}</${tag}>`;
+      renderPage();
+    } else {
+      if (command === "fontName") item.font = value;
+      if (command === "fontSize") item.size = Number(value);
+      if (command === "foreColor") item.color = value;
+      if (command.startsWith("justify")) item.align = command.slice(7).toLowerCase();
+      renderPage();
+    }
+    changed(); renderThumbnails(); updateToolbar();
+  }
+  document.querySelectorAll("[data-command], [data-align]").forEach((button) => {
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => applyFormat(button.dataset.command || `justify${button.dataset.align[0].toUpperCase()}${button.dataset.align.slice(1)}`));
+  });
+  $("#font-family").addEventListener("change", (event) => applyFormat("fontName", event.target.value));
+  $("#font-size").addEventListener("change", (event) => {
+    const size = clamp(Number(event.target.value) || 20, 8, 120);
+    const item = selected();
+    if (item && item.type === "text") { item.size = size; savedRange = null; changed(); renderPage(); renderThumbnails(); }
+  });
+  $("#text-color").addEventListener("input", (event) => {
+    const item = selected();
+    if (item && item.type === "shape") {
+      item.color = event.target.value; changed(); renderPage(); renderThumbnails();
+    } else applyFormat("foreColor", event.target.value);
+  });
+
+  $("#add-text").addEventListener("click", () => {
+    addElement(text("Double-click to edit text", 160, 150, 400, 100, { size: 26 }));
+    beginEditing(selected(), $("#page").querySelector(`[data-id="${selectedId}"]`));
+  });
+  $("#add-shape").addEventListener("click", () => addElement(shape(200, 200, 220, 150, "#dce9dc")));
+  $("#add-image").addEventListener("click", () => $("#image-input").click());
+  $("#image-input").addEventListener("change", (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/gif", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) { notify("Choose a PNG, JPEG, GIF, or WebP under 10 MB."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 400 / img.width, 400 / img.height);
+        addElement({ id: uid(), type: "image", x: 150, y: 150, w: Math.max(20, img.width * scale), h: Math.max(20, img.height * scale), src: reader.result });
+      };
+      img.onerror = () => notify("This image could not be opened.");
+      img.src = reader.result;
+    };
+    reader.onerror = () => notify("This image could not be read.");
+    reader.readAsDataURL(file);
+  });
+  $("#add-page").addEventListener("click", addPage);
+  $("#add-page-top").addEventListener("click", addPage);
+  $("#show-pages").addEventListener("click", () => $(".pages-panel").scrollIntoView({ block: "nearest" }));
+  $("#delete-object").addEventListener("click", removeSelected);
+  $("#duplicate-object").addEventListener("click", duplicateSelected);
+  $("#document-name").addEventListener("input", (event) => { doc.name = event.target.value.slice(0, 120); changed(); });
+  $("#zoom-out").addEventListener("click", () => { fitMode = false; zoom = clamp(zoom - .1, .3, 1.5); updateZoom(); });
+  $("#zoom-in").addEventListener("click", () => { fitMode = false; zoom = clamp(zoom + .1, .3, 1.5); updateZoom(); });
+  $("#zoom-fit").addEventListener("click", () => { fitMode = true; updateZoom(); });
+  window.addEventListener("resize", updateZoom);
+  window.addEventListener("beforeunload", saveLocal);
+  document.addEventListener("keydown", (event) => {
+    if (event.target.closest("input, select, textarea, [contenteditable=true]") || document.querySelector("dialog[open]")) return;
+    if ((event.key === "Delete" || event.key === "Backspace") && selectedId) { event.preventDefault(); removeSelected(); }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d" && selectedId) { event.preventDefault(); duplicateSelected(); }
+    if (event.key === "Escape" && selectedId) { endEditing(); selectedId = null; renderPage(); }
+  });
+
+  $("#save-project").addEventListener("click", () => {
+    endEditing(); renderPage(); saveLocal();
+    const blob = new Blob([JSON.stringify({ version: 1, ...doc }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = `${(doc.name.trim() || "publication").replace(/[<>:"/\\|?*\x00-\x1f]/g, "-")}.openpublisher`;
+    link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify("Project downloaded. Keep this file as a backup.");
+  });
+  $("#open-project").addEventListener("click", () => $("#project-input").click());
+  $("#project-input").addEventListener("change", (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 50 * 1024 * 1024) { notify("This project is too large to open."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const loaded = validateDocument(JSON.parse(reader.result));
+        if (!confirm("Open this project? This replaces the current document. Save it first if you'd like to keep it.")) return;
+        doc = loaded; currentPage = 0; selectedId = editingId = null; savedRange = null; protectStoredDocument = false;
+        saveLocal(); render(); notify("Project opened.");
+      } catch { notify("Could not open this project file."); }
+    };
+    reader.onerror = () => notify("Could not read this project file.");
+    reader.readAsText(file);
+  });
+  $("#print-project").addEventListener("click", () => {
+    endEditing(); renderPage(); saveLocal();
+    const output = $("#print-pages");
+    output.replaceChildren(...doc.pages.map((p) => {
+      const sheet = document.createElement("div");
+      sheet.className = "print-page";
+      sheet.append(...p.elements.map((item) => elementNode(item)));
+      return sheet;
+    }));
+    window.print();
+  });
+  $("#choose-template").addEventListener("click", () => $("#template-dialog").showModal());
+  $("#show-help").addEventListener("click", () => $("#help-dialog").showModal());
+  document.querySelectorAll(".close-dialog").forEach((button) => button.addEventListener("click", () => button.closest("dialog").close()));
+  document.querySelectorAll("[data-template]").forEach((button) => button.addEventListener("click", () => {
+    if (!confirm("Start a new document? This replaces the current document. Save it first if you'd like to keep it.")) return;
+    doc = makeDocument(button.dataset.template); currentPage = 0; selectedId = editingId = null; savedRange = null; protectStoredDocument = false;
+    $("#template-dialog").close(); saveLocal(); render();
+  }));
+  let restored = true;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    doc = saved ? validateDocument(JSON.parse(saved)) : makeDocument("program");
+  } catch {
+    restored = false;
+    protectStoredDocument = true;
+    doc = makeDocument("program");
+    $("#save-status").textContent = "Could not restore local document";
+    notify("Your last document could not be restored. It has not been overwritten.");
+  }
+  render();
+  if (restored) saveLocal();
+})();

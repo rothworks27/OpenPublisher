@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f2">
+  <title>OpenPublisher — make something meaningful</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-shape" viewBox="0 0 24 24"><rect x="3" y="3" width="13" height="13" rx="1"/><circle cx="16" cy="16" r="5"/></symbol>
+    <symbol id="i-pages" viewBox="0 0 24 24"><rect x="6" y="3" width="14" height="17" rx="1"/><path d="M3 7v14h13"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m-4-4 4 4 4-4M4 18v2h16v-2"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4V9h16v9h-2M6 14h12v7H6z"/><path d="M17 11h.01"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="1"/><path d="M16 8V4H5v12h3"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></symbol>
+    <symbol id="i-center" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="OpenPublisher home"><span class="brand-mark"><svg><use href="#i-grid"/></svg></span><span>open<span class="brand-light">publisher</span></span></a>
+    <div class="top-divider"></div>
+    <div class="document-title"><input id="document-name" aria-label="Document name" value="Sunday gathering"><span id="save-status"><svg><use href="#i-check"/></svg> Saved locally</span></div>
+    <div class="top-actions">
+      <button class="button button-quiet" id="open-project"><svg><use href="#i-upload"/></svg><span>Open</span></button>
+      <button class="button button-quiet" id="save-project"><svg><use href="#i-download"/></svg><span>Save</span></button>
+      <span class="action-divider"></span>
+      <button class="button button-primary" id="print-project"><svg><use href="#i-print"/></svg><span>Print / PDF</span></button>
+    </div>
+  </header>
+
+  <main class="app">
+    <aside class="rail" aria-label="Insert tools">
+      <button class="rail-button active" id="show-pages"><svg><use href="#i-pages"/></svg><span>Pages</span></button>
+      <div class="rail-line"></div>
+      <button class="rail-button" id="add-text"><span class="rail-text-icon">T</span><span>Text</span></button>
+      <button class="rail-button" id="add-image"><svg><use href="#i-image"/></svg><span>Image</span></button>
+      <button class="rail-button" id="add-shape"><svg><use href="#i-shape"/></svg><span>Shape</span></button>
+      <div class="rail-spacer"></div>
+      <button class="rail-help" id="show-help" aria-label="Help">?</button>
+    </aside>
+
+    <aside class="pages-panel" aria-label="Document pages">
+      <div class="panel-heading"><div><p class="eyebrow">YOUR DOCUMENT</p><h2>Pages <span id="page-count">1</span></h2></div><button class="icon-button" id="add-page-top" title="Add page" aria-label="Add page"><svg><use href="#i-plus"/></svg></button></div>
+      <div class="page-list" id="page-list"></div>
+      <button class="add-page" id="add-page"><svg><use href="#i-plus"/></svg> Add a page</button>
+      <div class="panel-bottom">
+        <div class="tip-icon"><svg><use href="#i-sparkle"/></svg></div>
+        <p><strong>A little tip</strong><br>Double-click text to edit it. Drag the edges to move things around.</p>
+      </div>
+    </aside>
+
+    <section class="workspace" aria-label="Document editor">
+      <div class="toolbar" aria-label="Formatting toolbar">
+        <div class="toolbar-group">
+          <label class="sr-only" for="font-family">Font</label>
+          <select id="font-family" title="Font"><option value="Georgia">Georgia</option><option value="Arial">Arial</option><option value="Verdana">Verdana</option><option value="Times New Roman">Times New Roman</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Courier New">Courier New</option></select>
+          <label class="sr-only" for="font-size">Font size</label>
+          <input id="font-size" type="number" min="8" max="120" value="20" title="Font size">
+        </div>
+        <div class="toolbar-separator"></div>
+        <div class="toolbar-group format-buttons">
+          <button class="format-button bold" data-command="bold" title="Bold" aria-label="Bold">B</button>
+          <button class="format-button italic" data-command="italic" title="Italic" aria-label="Italic">I</button>
+          <button class="format-button underline" data-command="underline" title="Underline" aria-label="Underline">U</button>
+          <label class="color-control" title="Text or shape color">A<input type="color" id="text-color" value="#263d34" aria-label="Text or shape color"></label>
+        </div>
+        <div class="toolbar-separator"></div>
+        <div class="toolbar-group">
+          <button class="format-button" data-align="left" title="Align left" aria-label="Align left"><svg><use href="#i-left"/></svg></button>
+          <button class="format-button" data-align="center" title="Align center" aria-label="Align center"><svg><use href="#i-center"/></svg></button>
+          <button class="format-button" data-align="right" title="Align right" aria-label="Align right"><svg><use href="#i-right"/></svg></button>
+        </div>
+        <div class="toolbar-separator"></div>
+        <div class="toolbar-group">
+          <button class="format-button" id="duplicate-object" title="Duplicate selected element" aria-label="Duplicate selected element"><svg><use href="#i-copy"/></svg></button>
+          <button class="format-button" id="delete-object" title="Delete selected element" aria-label="Delete selected element"><svg><use href="#i-trash"/></svg></button>
+        </div>
+        <span class="toolbar-hint" id="selection-hint">Select an element to edit</span>
+      </div>
+      <div class="canvas-area" id="canvas-area">
+        <div class="canvas-heading"><div><span class="canvas-kicker">THE CREATIVE SPACE</span><h1>Made for your moments<span>.</span></h1></div><button class="template-link" id="choose-template"><svg><use href="#i-sparkle"/></svg> Start with a template <svg class="small-chevron"><use href="#i-chevron"/></svg></button></div>
+        <div class="page-meta"><span id="page-label">PAGE 1</span><span>US LETTER · PORTRAIT</span></div>
+        <div class="page-wrap" id="page-wrap"><div class="page" id="page" aria-label="Publication page"></div></div>
+        <div class="canvas-footer"><span>Made with care, by you <span class="heart">♥</span></span><span>YOUR IDEAS, BEAUTIFULLY ON PAPER</span></div>
+      </div>
+      <div class="statusbar"><span><span class="status-dot"></span> Ready to create</span><div class="zoom-controls"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit" title="Fit page to window">Fit</button></div><span id="page-position">Page 1 of 1</span></div>
+    </section>
+  </main>
+
+  <input type="file" id="image-input" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+  <input type="file" id="project-input" accept=".openpublisher,application/json" hidden>
+  <dialog id="template-dialog">
+    <div class="dialog-header"><div><p class="eyebrow">A FRESH START</p><h2>What will you create?</h2><p>Choose a starting point. You can make it your own from there.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
+    <div class="template-grid">
+      <button class="template-card" data-template="blank"><span class="template-preview blank-preview"><span>+</span></span><strong>Blank page</strong><small>Start with a clean slate</small></button>
+      <button class="template-card" data-template="program"><span class="template-preview program-preview"><span>✦</span><em>Sunday<br>gathering</em><i></i><small>AN ORDER OF SERVICE</small></span><strong>Gathering program</strong><small>A thoughtful welcome</small></button>
+      <button class="template-card" data-template="script"><span class="template-preview script-preview"><small>THE STORY BEGINS</small><em>A most<br>mysterious<br>evening</em><i></i><small>A SCRIPT</small></span><strong>Story script</strong><small>Set the scene</small></button>
+    </div>
+    <p class="dialog-note">Starting a template replaces the current document. Save it first if you'd like to keep it.</p>
+  </dialog>
+  <dialog id="help-dialog">
+    <div class="dialog-header"><div><p class="eyebrow">GOOD TO KNOW</p><h2>A little help</h2></div><button class="close-dialog" aria-label="Close">×</button></div>
+    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Use the color control to change a shape's fill.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers in print settings.</p><p><strong>Shortcuts.</strong> Delete removes a selected element; Ctrl/Cmd + D duplicates it. Click outside an element to deselect.</p></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="print-pages" aria-hidden="true"></div>
+</body>
+</html>
