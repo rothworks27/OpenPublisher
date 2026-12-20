@@ -10,5 +10,8 @@ Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sam
 - Use the left-hand tools to add text, images, shapes, and pages.
 - Your current document is saved in browser storage when available. Use **Save** to download an `.openpublisher` backup; **Open** restores one.
 - Use **Print / PDF** to print or to save a PDF from the browser's print dialog. Disable browser headers and footers for best results.
+- Use **Feedback** to suggest a feature or report a problem on GitHub. Submitting requires a free GitHub account. Issues are public; do not include private documents or information.
+
+When using the hosted app, refresh or reopen the website to get updates. Keep downloaded backups of your projects.
 
 This is an early, focused editor, not a complete replacement for Microsoft Publisher. It currently uses US Letter portrait pages and does not import Publisher `.pub` files. Browser storage can be cleared or fill up, so save project files regularly. Images are embedded in project files and can make them large.

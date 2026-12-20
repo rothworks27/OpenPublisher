@@ -506,6 +506,7 @@
   });
   $("#choose-template").addEventListener("click", () => $("#template-dialog").showModal());
   $("#show-help").addEventListener("click", () => $("#help-dialog").showModal());
+  $("#show-feedback").addEventListener("click", () => $("#feedback-dialog").showModal());
   document.querySelectorAll(".close-dialog").forEach((button) => button.addEventListener("click", () => button.closest("dialog").close()));
   document.querySelectorAll("[data-template]").forEach((button) => button.addEventListener("click", () => {
     if (!confirm("Start a new document? This replaces the current document. Save it first if you'd like to keep it.")) return;
