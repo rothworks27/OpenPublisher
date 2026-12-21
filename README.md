@@ -11,9 +11,11 @@ Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sam
 - Use the left-hand tools to add text, images, shapes, and pages.
 - Use **Objects on this page** beneath the page list to select overlapping objects and change their front-to-back order. Select a covered text box and choose **Edit text** to edit it without changing its order.
 - Choose **Page setup** above the page for US Letter or A4, in portrait or landscape. Changing the page size keeps objects in place and warns if they extend beyond the page.
+- For a folded handout, choose **Start with a template → Trifold program**. Page 1 is the outside (fold-in flap, back, front cover); page 2 is the inside. Fold guides can also be enabled in Page setup and do not print.
 - Your current document is saved in browser storage when available. Use **Save** to download an `.openpublisher` backup; **Open** restores one.
 - Use **Print / PDF** to print or to save a PDF from the browser's print dialog. Check the paper size and orientation in the print settings and disable browser headers and footers for best results.
 - Use **Booklet** for a folded program preview and printout. Pages are scaled to fit two per landscape sheet side; check the dialog's duplex and manual-printing guidance and test your printer first.
+- Print a trifold with **Print / PDF**, not Booklet. Choose landscape and two-sided printing (try flipping on the short edge), then fold the left outside panel inward and fold the front over it. Test a sheet first because printer settings vary.
 - If text does not fit inside a text box, a warning appears on the box and before printing. Resize the box or edit the text so it fits.
 - Use **Feedback** to suggest a feature or report a problem on GitHub. Submitting requires a free GitHub account. Issues are public; do not include private documents or information.
 - An update notice appears when you open a new version. Select **What's new** on the left at any time to read the release history.

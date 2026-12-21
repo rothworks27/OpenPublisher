@@ -22,6 +22,30 @@
 
   function makeDocument(template) {
     if (template === "blank") return { name: "Untitled publication", pages: [page()] };
+    if (template === "trifold") {
+      return {
+        name: "Sunday trifold program",
+        pageSetup: { size: "letter", orientation: "landscape", trifold: true },
+        pages: [
+          page([
+            text("THIS WEEK", 30, 95, 288, 45, { font: "Arial", size: 20, color: "#68856d" }),
+            text("Add announcements and upcoming events here.", 30, 160, 288, 500, { size: 20 }),
+            text("STAY CONNECTED", 378, 95, 294, 45, { font: "Arial", size: 20, color: "#68856d" }),
+            text("Add contact information or a closing message here.", 378, 160, 294, 500, { size: 20 }),
+            text("Sunday<br>gathering", 732, 170, 294, 160, { size: 48, align: "center" }),
+            text("Service date and time", 732, 390, 294, 90, { size: 22, color: "#68856d", align: "center" })
+          ]),
+          page([
+            text("WELCOME", 30, 95, 288, 45, { font: "Arial", size: 20, color: "#68856d" }),
+            text("Add your welcome and opening items here.", 30, 160, 288, 500, { size: 20 }),
+            text("ORDER OF SERVICE", 378, 95, 294, 45, { font: "Arial", size: 20, color: "#68856d" }),
+            text("Add the order of service here.", 378, 160, 294, 500, { size: 20 }),
+            text("NOTES", 732, 95, 294, 45, { font: "Arial", size: 20, color: "#68856d" }),
+            text("Add readings, notes, or additional program details here.", 732, 160, 294, 500, { size: 20 })
+          ])
+        ]
+      };
+    }
     if (template === "script") {
       return { name: "A most mysterious evening", pages: [
         page([
@@ -169,12 +193,13 @@
   function validateDocument(input) {
     if (!input || typeof input.name !== "string" || !Array.isArray(input.pages) || input.pages.length < 1 || input.pages.length > 100) throw new Error("Invalid project");
     const setup = input.pageSetup === undefined ? DEFAULT_SETUP : input.pageSetup;
-    if (!setup || !Object.hasOwn(PAGE_SIZES, setup.size) || !["portrait", "landscape"].includes(setup.orientation)) throw new Error("Invalid page setup");
+    if (!setup || !Object.hasOwn(PAGE_SIZES, setup.size) || !["portrait", "landscape"].includes(setup.orientation) ||
+        (setup.trifold !== undefined && typeof setup.trifold !== "boolean")) throw new Error("Invalid page setup");
     const fonts = ["Georgia", "Arial", "Verdana", "Times New Roman", "Trebuchet MS", "Courier New"];
     const color = (value, fallback) => typeof value === "string" && (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value) || value === "transparent") ? value : fallback;
     return {
       name: input.name.slice(0, 120),
-      pageSetup: { size: setup.size, orientation: setup.orientation },
+      pageSetup: { size: setup.size, orientation: setup.orientation, ...(setup.trifold ? { trifold: true } : {}) },
       pages: input.pages.map((p) => {
         if (!p || !Array.isArray(p.elements) || p.elements.length > 500) throw new Error("Invalid page");
         return page(p.elements.map((e) => {
@@ -443,6 +468,22 @@
     const container = $("#page");
     container.replaceChildren(...current().elements.map((item) => elementNode(item, true)));
     container.querySelectorAll(".element").forEach(updateOverflowIndicator);
+    const showGuides = Boolean((doc.pageSetup || DEFAULT_SETUP).trifold);
+    if (showGuides) {
+      const guides = document.createElement("div");
+      // The shorter fold-in panel is on opposite sides of the two faces.
+      guides.className = `trifold-guides${currentPage % 2 ? " inside" : ""}`;
+      guides.setAttribute("aria-hidden", "true");
+      guides.append(document.createElement("span"), document.createElement("span"));
+      container.append(guides);
+    }
+    const info = $("#trifold-info");
+    info.hidden = !showGuides;
+    info.textContent = currentPage === 0
+      ? "Outside: fold-in flap | back | front cover. Guides do not print."
+      : currentPage === 1
+        ? "Inside: left | center | right. Guides do not print."
+        : "Trifold fold guides do not print.";
     $("#page-label").textContent = `PAGE ${currentPage + 1}`;
     $("#page-position").textContent = `Page ${currentPage + 1} of ${doc.pages.length}`;
     updateToolbar();
@@ -584,6 +625,7 @@
     $("#page-wrap").style.width = `${width * zoom}px`;
     $("#page-wrap").style.height = `${height * zoom}px`;
     $(".page-meta").style.width = `min(100%, ${width * zoom}px)`;
+    $("#trifold-info").style.width = `min(100%, ${width * zoom}px)`;
     $(".canvas-footer").style.width = `min(100%, ${width * zoom}px)`;
     $("#zoom-label").textContent = `${Math.round(zoom * 100)}%`;
   }
@@ -849,7 +891,7 @@
   window.addEventListener("resize", updateZoom);
   window.addEventListener("beforeunload", saveLocal);
   function chosenPageSetup() {
-    return { size: $("#paper-size").value, orientation: $("#paper-orientation").value };
+    return { size: $("#paper-size").value, orientation: $("#paper-orientation").value, ...($("#trifold-guides-option").checked ? { trifold: true } : {}) };
   }
   function countOutsidePage(setup) {
     const { width, height } = pageDimensions(setup);
@@ -867,6 +909,7 @@
     const setup = doc.pageSetup || DEFAULT_SETUP;
     $("#paper-size").value = setup.size;
     $("#paper-orientation").value = setup.orientation;
+    $("#trifold-guides-option").checked = Boolean(setup.trifold);
     updatePageSetupWarning();
     $("#page-setup-dialog").showModal();
   });
@@ -875,7 +918,7 @@
   $("#apply-page-setup").addEventListener("click", () => {
     const before = doc.pageSetup || DEFAULT_SETUP;
     const after = chosenPageSetup();
-    if (before.size === after.size && before.orientation === after.orientation) {
+    if (before.size === after.size && before.orientation === after.orientation && Boolean(before.trifold) === Boolean(after.trifold)) {
       $("#page-setup-dialog").close();
       return;
     }

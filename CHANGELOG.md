@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.0] - 2026-12-20
+
+- Start a two-sided Trifold program with six editable panels for a folded service handout. The outside has the fold-in flap, back, and front cover; the second page is the inside.
+- Turn trifold fold guides on or off in Page setup. The guides are for editing only and do not appear in print or PDFs. Use Print / PDF for a trifold, and test the printer's double-sided settings before printing copies.
+
 ## [0.7.0] - 2026-12-20
 
 - Fixed the object list so labels stay readable and the list scrolls when a page has many objects.
