@@ -52,6 +52,8 @@ test("the trifold template creates editable panels, preserves them, and prints t
   await expect(page.locator("#page")).toContainText("Our Sunday service");
   await page.evaluate(() => { window.print = () => { window.printCalled = true; }; });
   await page.getByRole("button", { name: "Print / PDF", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Print your trifold" })).toContainText("test sheet");
+  await page.getByRole("button", { name: "Continue to Print / PDF" }).click();
   expect(await page.evaluate(() => window.printCalled)).toBe(true);
   await expect(page.locator("#print-pages .print-page")).toHaveCount(2);
   await expect(page.locator("#print-pages .trifold-guides")).toHaveCount(0);
@@ -63,6 +65,52 @@ test("the trifold template creates editable panels, preserves them, and prints t
     expect(pdfPage.getWidth()).toBeCloseTo(792, 0);
     expect(pdfPage.getHeight()).toBeCloseTo(612, 0);
   }
+});
+
+test("trifold printing guidance offers the correct path without disabling booklet printing", async ({ page }) => {
+  await startTrifold(page);
+  await page.evaluate(() => { window.print = () => { window.printCalls = (window.printCalls || 0) + 1; }; });
+
+  await page.getByRole("button", { name: "Print / PDF", exact: true }).click();
+  await page.getByRole("dialog", { name: "Print your trifold" }).getByRole("button", { name: "Back to editing" }).click();
+  expect(await page.evaluate(() => window.printCalls || 0)).toBe(0);
+
+  await page.getByRole("button", { name: "Booklet", exact: true }).click();
+  await expect(page.locator("#booklet-trifold-warning")).toBeVisible();
+  await page.getByRole("button", { name: "Print trifold / PDF instead" }).click();
+  await page.getByRole("button", { name: "Continue to Print / PDF" }).click();
+  expect(await page.evaluate(() => window.printCalls)).toBe(1);
+  await expect(page.locator("#print-pages .print-page")).toHaveCount(2);
+  await expect(page.locator("#print-pages .booklet-slot")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Booklet", exact: true }).click();
+  await page.getByRole("button", { name: "Print booklet / PDF" }).click();
+  expect(await page.evaluate(() => window.printCalls)).toBe(2);
+  await expect(page.locator("#print-pages .booklet-slot")).toHaveCount(4);
+
+  await page.getByRole("button", { name: /Start with a template/ }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator('[data-template="blank"]').click();
+  await page.getByRole("button", { name: "Booklet", exact: true }).click();
+  await expect(page.locator("#booklet-trifold-warning")).toBeHidden();
+  await page.getByRole("dialog", { name: "Booklet preview" }).getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Print / PDF", exact: true }).click();
+  expect(await page.evaluate(() => window.printCalls)).toBe(3);
+  await expect(page.locator("#trifold-print-dialog")).toBeHidden();
+});
+
+test("trifold and booklet guidance actions fit a narrow, short window", async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 700 });
+  await startTrifold(page);
+  await page.getByRole("button", { name: "Booklet", exact: true }).click();
+  for (const selector of ["#print-trifold-instead", "#print-booklet"]) {
+    const bounds = await page.locator(selector).boundingBox();
+    expect(bounds.y).toBeGreaterThanOrEqual(0);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(700);
+  }
+  await page.locator("#print-trifold-instead").click();
+  const bounds = await page.locator("#continue-trifold-print").boundingBox();
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(700);
 });
 
 test("fold guides can be enabled for an existing document and undone", async ({ page }) => {

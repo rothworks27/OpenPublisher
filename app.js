@@ -1174,12 +1174,24 @@
     }));
     $("#overflow-dialog").showModal();
   }
-  $("#print-project").addEventListener("click", () => preparePrint());
+  $("#print-project").addEventListener("click", () => {
+    if ((doc.pageSetup || DEFAULT_SETUP).trifold) $("#trifold-print-dialog").showModal();
+    else preparePrint();
+  });
+  $("#continue-trifold-print").addEventListener("click", () => {
+    $("#trifold-print-dialog").close();
+    preparePrint();
+  });
   $("#show-booklet").addEventListener("click", () => {
     endEditing(); renderPage();
+    $("#booklet-trifold-warning").hidden = !(doc.pageSetup || DEFAULT_SETUP).trifold;
     $("#booklet-paper").value = (doc.pageSetup || DEFAULT_SETUP).size;
     renderBookletPreview();
     $("#booklet-dialog").showModal();
+  });
+  $("#print-trifold-instead").addEventListener("click", () => {
+    $("#booklet-dialog").close();
+    $("#trifold-print-dialog").showModal();
   });
   $("#booklet-paper").addEventListener("change", renderBookletPreview);
   $("#print-booklet").addEventListener("click", () => {

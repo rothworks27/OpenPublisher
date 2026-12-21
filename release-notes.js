@@ -1,6 +1,13 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.9.2",
+    "date": "2026-12-20",
+    "changes": [
+      "When trifold guides are on, Print / PDF now shows a reminder about double-sided printing and testing a sheet. Booklet also offers a way to switch to trifold printing."
+    ]
+  },
+  {
     "version": "0.9.1",
     "date": "2026-12-20",
     "changes": [
