@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css?v=0.9.2">
-  <script src="release-notes.js?v=0.9.2" defer></script>
-  <script src="app.js?v=0.9.2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.10.0">
+  <script src="release-notes.js?v=0.10.0" defer></script>
+  <script src="app.js?v=0.10.0" defer></script>
   <style id="print-page-size"></style>
 </head>
 <body>
@@ -66,7 +66,12 @@
       <button class="add-page" id="add-page"><svg><use href="#i-plus"/></svg> Add a page</button>
       <section class="layers-panel" aria-labelledby="layers-title">
         <h3 id="layers-title">Objects on this page</h3>
-        <p>Top of list is in front. Text being edited appears in front temporarily.</p>
+        <p>Top of list is in front. Use Select multiple in the list or Shift-click objects on the page.</p>
+        <div class="selection-controls" aria-label="Object selection">
+          <button id="multi-select-mode" aria-pressed="false">Select multiple</button>
+          <button id="select-all-objects">Select all</button>
+          <button id="clear-object-selection">Clear</button>
+        </div>
         <div class="layer-list" id="layer-list" aria-label="Page objects"></div>
         <div class="layer-controls" aria-label="Arrange selected object">
           <button id="bring-front" title="Bring to front">To front</button>
@@ -192,7 +197,7 @@
   </dialog>
   <dialog id="help-dialog">
     <div class="dialog-header"><div><p class="eyebrow">GOOD TO KNOW</p><h2>A little help</h2></div><button class="close-dialog" aria-label="Close">×</button></div>
-    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Select a shape and choose Shape style for fills, gradients, and shadows.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers and enable background graphics in print settings.</p><p><strong>Fold a trifold.</strong> Start with the Trifold program template or turn on guides in Page setup. Page 1 is the outside: fold-in flap, back, then front cover. Page 2 is the inside. Use Print / PDF, not Booklet; select landscape and double-sided printing, and try flipping on the short edge. Print a test first because printers differ. Fold the left flap inward, then fold the front over it.</p><p><strong>Shortcuts.</strong> Use Ctrl/Cmd + Z to undo and Ctrl + Y or Ctrl/Cmd + Shift + Z to redo. Undo history is cleared when you reload or open a different document. Delete removes a selected element; Ctrl/Cmd + D duplicates it.</p></div>
+    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Select a shape and choose Shape style for fills, gradients, and shadows.</p><p><strong>Work with several objects.</strong> Shift-click objects on the page, or turn on Select multiple and choose them in the object list. Drag a selected object to move them together, or use Duplicate or Delete. Select all and Clear work on the current page. Choose one object to resize or format it.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers and enable background graphics in print settings.</p><p><strong>Fold a trifold.</strong> Start with the Trifold program template or turn on guides in Page setup. Page 1 is the outside: fold-in flap, back, then front cover. Page 2 is the inside. Use Print / PDF, not Booklet; select landscape and double-sided printing, and try flipping on the short edge. Print a test first because printers differ. Fold the left flap inward, then fold the front over it.</p><p><strong>Shortcuts.</strong> Use Ctrl/Cmd + Z to undo and Ctrl + Y or Ctrl/Cmd + Shift + Z to redo. Undo history is cleared when you reload or open a different document. Delete removes selected objects; Ctrl/Cmd + D duplicates them.</p></div>
   </dialog>
   <dialog id="overflow-dialog" aria-labelledby="overflow-dialog-title" aria-describedby="overflow-dialog-description">
     <div class="dialog-header"><div><p class="eyebrow">BEFORE YOU PRINT</p><h2 id="overflow-dialog-title">Some text doesn't fit</h2><p id="overflow-dialog-description">The text boxes below contain hidden text that won't appear on paper or in your PDF. Select one to find it, then make the box larger or edit the text.</p></div><button class="close-dialog" aria-label="Close">×</button></div>

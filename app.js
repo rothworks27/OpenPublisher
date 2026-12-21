@@ -87,6 +87,8 @@
   let doc;
   let currentPage = 0;
   let selectedId = null;
+  let selectedIds = new Set();
+  let multiSelectMode = false;
   let editingId = null;
   let zoom = 1;
   let fitMode = true;
@@ -256,7 +258,14 @@
     saveTimer = setTimeout(saveLocal, 350);
   }
   function current() { return doc.pages[currentPage]; }
-  function selected() { return current().elements.find((item) => item.id === selectedId); }
+  function selected() { return selectedIds.size === 1 ? current().elements.find((item) => item.id === selectedId) : null; }
+  function setSelection(ids) {
+    selectedIds = new Set(ids);
+    selectedId = [...selectedIds].pop() || null;
+  }
+  function selectionItems() {
+    return current().elements.filter(item => selectedIds.has(item.id));
+  }
   function pageDimensions(setup = doc.pageSetup || DEFAULT_SETUP) {
     const size = PAGE_SIZES[setup.size];
     return setup.orientation === "landscape"
@@ -265,7 +274,7 @@
   }
 
   function historyFocus() {
-    return { page: current(), selectedId };
+    return { page: current(), selectedIds: [...selectedIds] };
   }
   function historyItemCost(item) {
     return 2 * ((item.html || "").length + (item.src || "").length);
@@ -277,6 +286,10 @@
     }
     if (action.kind === "name") return 2 * (action.before.length + action.after.length);
     if (action.kind === "setup") return 0;
+    if (action.kind === "batch-properties") return action.entries.length * 64;
+    if (action.kind === "add-items" || action.kind === "remove-items") {
+      return action.entries.reduce((sum, entry) => sum + historyItemCost(entry.item), 0);
+    }
     if (action.item) return historyItemCost(action.item);
     return action.page.elements.reduce((sum, item) => sum + historyItemCost(item), 0);
   }
@@ -336,6 +349,25 @@
     const undoing = direction === "undo";
     if (action.kind === "properties") {
       Object.assign(action.item, undoing ? action.before : action.after);
+    } else if (action.kind === "batch-properties") {
+      if (action.entries.some(entry => !action.page.elements.includes(entry.item))) {
+        source.push(action);
+        notify(`Could not ${direction} this change.`);
+        return;
+      }
+      action.entries.forEach(entry => Object.assign(entry.item, undoing ? entry.before : entry.after));
+    } else if (action.kind === "add-items" || action.kind === "remove-items") {
+      const insert = (action.kind === "add-items") !== undoing;
+      if (action.entries.some(entry => action.page.elements.includes(entry.item) === insert)) {
+        source.push(action);
+        notify(`Could not ${direction} this change.`);
+        return;
+      }
+      if (insert) {
+        action.entries.forEach(entry => action.page.elements.splice(entry.index, 0, entry.item));
+      } else {
+        [...action.entries].reverse().forEach(entry => action.page.elements.splice(action.page.elements.indexOf(entry.item), 1));
+      }
     } else if (action.kind === "name") {
       doc.name = undoing ? action.before : action.after;
     } else if (action.kind === "setup") {
@@ -374,7 +406,7 @@
     const focus = undoing ? action.beforeFocus : action.afterFocus;
     const pageIndex = doc.pages.indexOf(focus.page);
     currentPage = pageIndex >= 0 ? pageIndex : 0;
-    selectedId = current().elements.some(item => item.id === focus.selectedId) ? focus.selectedId : null;
+    setSelection(focus.selectedIds.filter(id => current().elements.some(item => item.id === id)));
     editingId = wasEditing && wasEditing === selectedId && selected() && selected().type === "text" ? selectedId : null;
     savedRange = null;
     render();
@@ -431,12 +463,14 @@
     if (interactive) {
       el.dataset.id = item.id;
       el.setAttribute("aria-label", item.type === "text" ? "Text box" : item.type === "image" ? "Image" : "Shape");
-      if (item.id === selectedId) {
+      if (selectedIds.has(item.id)) {
         el.classList.add("selected");
-        const handle = document.createElement("span");
-        handle.className = "resize-handle";
-        handle.title = "Drag to resize";
-        el.append(handle);
+        if (selectedIds.size === 1) {
+          const handle = document.createElement("span");
+          handle.className = "resize-handle";
+          handle.title = "Drag to resize";
+          el.append(handle);
+        }
       }
       if (item.id === editingId && item.type === "text") {
         el.classList.add("editing");
@@ -555,13 +589,13 @@
           doc.pages.splice(index, 1);
           if (currentPage > index) currentPage--;
           else if (currentPage >= doc.pages.length) currentPage = doc.pages.length - 1;
-          selectedId = editingId = null;
+          setSelection([]); editingId = null;
           recordHistory({ kind: "remove-page", page: removedPage, index, beforeFocus, afterFocus: historyFocus() });
           changed(); render();
         });
         details.append(document.createElement("br"), remove);
       }
-      const select = () => { endEditing(); currentPage = index; selectedId = editingId = null; savedRange = null; render(); };
+      const select = () => { endEditing(); currentPage = index; setSelection([]); editingId = null; savedRange = null; render(); };
       row.addEventListener("click", select);
       row.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); } });
       row.append(number, thumb, details);
@@ -593,17 +627,20 @@
       }
       button.textContent = `${items.length - index}. ${label}`;
       button.title = button.textContent;
-      button.addEventListener("click", () => selectItem(item.id));
+      button.addEventListener("click", event => selectItem(item.id, multiSelectMode || event.shiftKey || event.ctrlKey || event.metaKey));
       list.append(button);
     });
     updateLayers();
   }
   function updateLayers() {
     const items = current().elements;
-    const index = items.findIndex(item => item.id === selectedId);
+    const index = selectedIds.size === 1 ? items.findIndex(item => item.id === selectedId) : -1;
     for (const button of $("#layer-list").querySelectorAll(".layer-item")) {
-      button.setAttribute("aria-pressed", String(button.dataset.id === selectedId));
+      button.setAttribute("aria-pressed", String(selectedIds.has(button.dataset.id)));
     }
+    $("#multi-select-mode").setAttribute("aria-pressed", String(multiSelectMode));
+    $("#select-all-objects").disabled = items.length === 0;
+    $("#clear-object-selection").disabled = selectedIds.size === 0;
     $("#bring-front").disabled = $("#bring-forward").disabled = index < 0 || index === items.length - 1;
     $("#send-backward").disabled = $("#send-back").disabled = index <= 0;
     $("#edit-layer").disabled = index < 0 || items[index].type !== "text";
@@ -628,11 +665,16 @@
   function updateToolbar() {
     const item = selected();
     const isText = item && item.type === "text";
-    $("#selection-hint").textContent = item ? (isText ? "Double-click to edit text" : `${item.type === "image" ? "Image" : "Shape"} selected`) : "Select an element to edit";
+    $("#selection-hint").textContent = selectedIds.size > 1 ? `${selectedIds.size} objects selected` : item ? (isText ? "Double-click to edit text" : `${item.type === "image" ? "Image" : "Shape"} selected`) : "Select an element to edit";
     for (const control of document.querySelectorAll("#font-family, #font-size, [data-command], [data-align]")) control.disabled = !isText;
     $("#text-color").disabled = !item || item.type === "image";
-    $("#duplicate-object").disabled = !item;
-    $("#delete-object").disabled = !item;
+    $("#duplicate-object").disabled = selectedIds.size === 0;
+    $("#delete-object").disabled = selectedIds.size === 0;
+    for (const [selector, verb] of [["#duplicate-object", "Duplicate"], ["#delete-object", "Delete"]]) {
+      const label = `${verb} selected ${selectedIds.size > 1 ? "objects" : "element"}`;
+      $(selector).title = label;
+      $(selector).setAttribute("aria-label", label);
+    }
     $("#show-shape-style").hidden = !item || item.type !== "shape";
     $("#show-shape-style").disabled = !item || item.type !== "shape";
     updateLayers();
@@ -673,7 +715,7 @@
     const beforeFocus = historyFocus();
     const index = publicationPage.elements.length;
     publicationPage.elements.push(item);
-    selectedId = item.id; editingId = null; savedRange = null;
+    setSelection([item.id]); editingId = null; savedRange = null;
     recordHistory({ kind: "add-item", page: publicationPage, item, index, beforeFocus, afterFocus: historyFocus() });
     changed(); renderPage(); renderThumbnails();
   }
@@ -685,9 +727,14 @@
     if (item && content) item.html = cleanHTML(content.innerHTML);
     editingId = null; savedRange = null;
   }
-  function selectItem(id) {
-    if (selectedId !== id) endEditing();
-    selectedId = id;
+  function selectItem(id, toggle = false) {
+    endEditing();
+    if (toggle) {
+      const ids = new Set(selectedIds);
+      if (ids.has(id)) ids.delete(id);
+      else ids.add(id);
+      setSelection(ids);
+    } else setSelection([id]);
     renderPage();
   }
   function beginEditing(item, el, selectAll = false) {
@@ -709,68 +756,102 @@
     const index = currentPage + 1;
     const newPage = page();
     doc.pages.splice(index, 0, newPage);
-    currentPage++; selectedId = null;
+    currentPage++; setSelection([]);
     recordHistory({ kind: "add-page", page: newPage, index, beforeFocus, afterFocus: historyFocus() });
     changed(); render();
   }
   function removeSelected() {
-    const item = selected();
-    if (!item) return;
+    const items = selectionItems();
+    if (!items.length) return;
     endEditing();
     const publicationPage = current();
     const beforeFocus = historyFocus();
-    const index = publicationPage.elements.indexOf(item);
-    publicationPage.elements.splice(index, 1);
-    selectedId = editingId = null; savedRange = null;
-    recordHistory({ kind: "remove-item", page: publicationPage, item, index, beforeFocus, afterFocus: historyFocus() });
+    const entries = items.map(item => ({ item, index: publicationPage.elements.indexOf(item) }));
+    entries.slice().reverse().forEach(entry => publicationPage.elements.splice(entry.index, 1));
+    setSelection([]); editingId = null; savedRange = null;
+    recordHistory({ kind: "remove-items", page: publicationPage, entries, beforeFocus, afterFocus: historyFocus() });
     changed(); renderPage(); renderThumbnails();
   }
   function duplicateSelected() {
-    const item = selected();
-    if (!item) return;
+    const items = selectionItems();
+    if (!items.length) return;
+    if (current().elements.length + items.length > 500) {
+      notify("A page can have at most 500 objects.");
+      return;
+    }
     endEditing();
+    const publicationPage = current();
+    const beforeFocus = historyFocus();
     const { width, height } = pageDimensions();
-    const copy = { ...item, id: uid(), x: clamp(item.x + 20, 0, width - 20), y: clamp(item.y + 20, 0, height - 20) };
-    addElement(copy);
+    const dx = Math.max(0, Math.min(20, ...items.map(item => width - 20 - item.x)));
+    const dy = Math.max(0, Math.min(20, ...items.map(item => height - 20 - item.y)));
+    const entries = items.map((item, index) => ({
+      item: { ...item, id: uid(), x: item.x + dx, y: item.y + dy },
+      index: publicationPage.elements.length + index
+    }));
+    publicationPage.elements.push(...entries.map(entry => entry.item));
+    setSelection(entries.map(entry => entry.item.id));
+    recordHistory({ kind: "add-items", page: publicationPage, entries, beforeFocus, afterFocus: historyFocus() });
+    changed(); renderPage(); renderThumbnails();
   }
 
   $("#page").addEventListener("pointerdown", (event) => {
     const el = event.target.closest(".element");
-    if (!el) { endEditing(); selectedId = null; renderPage(); return; }
+    if (event.button !== 0) return;
+    if (!el) { endEditing(); setSelection([]); renderPage(); return; }
     const id = el.dataset.id;
     if (editingId === id && !event.target.classList.contains("resize-handle") && event.target.closest(".element-text")) {
       coalescing = null;
       return;
     }
+    if (event.shiftKey || event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      selectItem(id, true);
+      return;
+    }
     const resize = event.target.classList.contains("resize-handle");
-    if (selectedId !== id) selectItem(id);
-    const item = selected();
-    if (!item || event.button !== 0) return;
+    if (!selectedIds.has(id)) selectItem(id);
+    const items = selectionItems();
+    if (!items.length) return;
     event.preventDefault();
     const startX = event.clientX, startY = event.clientY;
-    const initial = { x: item.x, y: item.y, w: item.w, h: item.h };
+    const entries = items.map(item => ({ item, before: { x: item.x, y: item.y, w: item.w, h: item.h } }));
     const { width, height } = pageDimensions();
     const publicationPage = current();
-    const active = $("#page").querySelector(`[data-id="${item.id}"]`);
+    const focus = historyFocus();
+    const active = $("#page").querySelector(`[data-id="${id}"]`);
     active.setPointerCapture(event.pointerId);
     const move = (e) => {
-      const dx = (e.clientX - startX) / zoom, dy = (e.clientY - startY) / zoom;
+      let dx = (e.clientX - startX) / zoom, dy = (e.clientY - startY) / zoom;
       if (resize) {
-        item.w = clamp(initial.w + dx, 20, Math.max(20, width - item.x));
-        item.h = clamp(initial.h + dy, 20, Math.max(20, height - item.y));
+        const { item, before } = entries[0];
+        item.w = clamp(before.w + dx, 20, Math.max(20, width - item.x));
+        item.h = clamp(before.h + dy, 20, Math.max(20, height - item.y));
       } else {
-        item.x = clamp(initial.x + dx, 0, Math.max(0, width - item.w));
-        item.y = clamp(initial.y + dy, 0, Math.max(0, height - item.h));
+        dx = clamp(dx, Math.min(0, Math.max(...entries.map(entry => -entry.before.x))),
+          Math.max(0, Math.min(...entries.map(entry => width - entry.before.w - entry.before.x))));
+        dy = clamp(dy, Math.min(0, Math.max(...entries.map(entry => -entry.before.y))),
+          Math.max(0, Math.min(...entries.map(entry => height - entry.before.h - entry.before.y))));
+        entries.forEach(({ item, before }) => { item.x = before.x + dx; item.y = before.y + dy; });
       }
-      Object.assign(active.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.w}px`, height: `${item.h}px` });
+      entries.forEach(({ item }) => {
+        const node = $("#page").querySelector(`[data-id="${item.id}"]`);
+        Object.assign(node.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.w}px`, height: `${item.h}px` });
+      });
       if (resize) updateOverflowIndicator(active);
     };
     const finish = () => {
       active.removeEventListener("pointermove", move);
       active.removeEventListener("pointerup", finish);
       active.removeEventListener("pointercancel", finish);
-      recordProperties(publicationPage, item, initial, { x: item.x, y: item.y, w: item.w, h: item.h });
-      changed(); renderThumbnails();
+      entries.forEach(entry => {
+        const item = entry.item;
+        entry.after = { x: item.x, y: item.y, w: item.w, h: item.h };
+      });
+      if (entries.some(entry => Object.keys(entry.before).some(key => entry.before[key] !== entry.after[key]))) {
+        recordHistory({ kind: "batch-properties", page: publicationPage, entries, beforeFocus: focus, afterFocus: historyFocus() });
+        changed(); renderThumbnails();
+      }
     };
     active.addEventListener("pointermove", move);
     active.addEventListener("pointerup", finish);
@@ -780,7 +861,10 @@
     const el = event.target.closest(".element");
     if (!el) return;
     const item = current().elements.find((entry) => entry.id === el.dataset.id);
-    if (item && item.type === "text") beginEditing(item, el);
+    if (item && item.type === "text") {
+      if (selectedIds.size !== 1 || selectedId !== item.id) selectItem(item.id);
+      beginEditing(item, $("#page").querySelector(`[data-id="${item.id}"]`));
+    }
   });
   $("#page").addEventListener("input", (event) => {
     const item = selected();
@@ -944,6 +1028,20 @@
   $("#show-pages").addEventListener("click", () => $(".pages-panel").scrollIntoView({ block: "nearest" }));
   $("#delete-object").addEventListener("click", removeSelected);
   $("#duplicate-object").addEventListener("click", duplicateSelected);
+  $("#multi-select-mode").addEventListener("click", () => {
+    multiSelectMode = !multiSelectMode;
+    updateLayers();
+  });
+  $("#select-all-objects").addEventListener("click", () => {
+    endEditing();
+    setSelection(current().elements.map(item => item.id));
+    renderPage();
+  });
+  $("#clear-object-selection").addEventListener("click", () => {
+    endEditing();
+    setSelection([]);
+    renderPage();
+  });
   for (const [id, destination] of [["#bring-front", "front"], ["#bring-forward", "forward"], ["#send-backward", "backward"], ["#send-back", "back"]]) {
     $(id).addEventListener("click", () => reorderSelected(destination));
   }
@@ -1030,9 +1128,13 @@
     }
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) coalescing = null;
     if (event.target.closest("input, select, textarea, [contenteditable=true]") || document.querySelector("dialog[open]")) return;
-    if ((event.key === "Delete" || event.key === "Backspace") && selectedId) { event.preventDefault(); removeSelected(); }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d" && selectedId) { event.preventDefault(); duplicateSelected(); }
-    if (event.key === "Escape" && selectedId) { endEditing(); selectedId = null; renderPage(); }
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "a" &&
+        (event.target === document.body || event.target.closest("#page, #layer-list, .selection-controls"))) {
+      event.preventDefault(); endEditing(); setSelection(current().elements.map(item => item.id)); renderPage();
+    }
+    if ((event.key === "Delete" || event.key === "Backspace") && selectedIds.size) { event.preventDefault(); removeSelected(); }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d" && selectedIds.size) { event.preventDefault(); duplicateSelected(); }
+    if (event.key === "Escape" && selectedIds.size) { endEditing(); setSelection([]); renderPage(); }
   });
 
   $("#save-project").addEventListener("click", () => {
@@ -1055,7 +1157,7 @@
       try {
         const loaded = validateDocument(JSON.parse(reader.result));
         if (!confirm("Open this project? This replaces the current document. Save it first if you'd like to keep it.")) return;
-        doc = loaded; currentPage = 0; selectedId = editingId = null; savedRange = null; protectStoredDocument = false; resetHistory();
+        doc = loaded; currentPage = 0; setSelection([]); editingId = null; savedRange = null; protectStoredDocument = false; resetHistory();
         saveLocal(); render(); notify("Project opened.");
       } catch { notify("Could not open this project file."); }
     };
@@ -1164,7 +1266,7 @@
       button.addEventListener("click", () => {
         $("#overflow-dialog").close();
         currentPage = entry.pageIndex;
-        selectedId = entry.id;
+        setSelection([entry.id]);
         editingId = null;
         savedRange = null;
         render();
@@ -1210,7 +1312,7 @@
   document.querySelectorAll(".close-dialog, .dialog-cancel").forEach((button) => button.addEventListener("click", () => button.closest("dialog").close()));
   document.querySelectorAll("[data-template]").forEach((button) => button.addEventListener("click", () => {
     if (!confirm("Start a new document? This replaces the current document. Save it first if you'd like to keep it.")) return;
-    doc = makeDocument(button.dataset.template); currentPage = 0; selectedId = editingId = null; savedRange = null; protectStoredDocument = false; resetHistory();
+    doc = makeDocument(button.dataset.template); currentPage = 0; setSelection([]); editingId = null; savedRange = null; protectStoredDocument = false; resetHistory();
     $("#template-dialog").close(); saveLocal(); render();
   }));
   let restored = true;

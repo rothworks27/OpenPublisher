@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.10.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Select several objects with Shift-click, or use Select multiple in the object list. Move, duplicate, or delete them together; each action can be undone.",
+      "Use Select all or Clear for the current page. Resize and formatting controls still work on one object at a time."
+    ]
+  },
+  {
     "version": "0.9.2",
     "date": "2026-12-20",
     "changes": [

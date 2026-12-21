@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.0] - 2026-12-20
+
+- Select several objects with Shift-click, or use Select multiple in the object list. Move, duplicate, or delete them together; each action can be undone.
+- Use Select all or Clear for the current page. Resize and formatting controls still work on one object at a time.
+
 ## [0.9.2] - 2026-12-20
 
 - When trifold guides are on, Print / PDF now shows a reminder about double-sided printing and testing a sheet. Booklet also offers a way to switch to trifold printing.
