@@ -690,7 +690,7 @@
     selectedId = id;
     renderPage();
   }
-  function beginEditing(item, el) {
+  function beginEditing(item, el, selectAll = false) {
     editingId = item.id;
     el.classList.add("editing");
     const content = el.querySelector(".element-text");
@@ -699,7 +699,8 @@
     content.focus();
     const selection = window.getSelection();
     const range = document.createRange();
-    range.selectNodeContents(content); range.collapse(false);
+    range.selectNodeContents(content);
+    if (!selectAll) range.collapse(false);
     selection.removeAllRanges(); selection.addRange(range);
   }
   function addPage() {
@@ -916,7 +917,7 @@
 
   $("#add-text").addEventListener("click", () => {
     addElement(text("Double-click to edit text", 160, 150, 400, 100, { size: 26 }));
-    beginEditing(selected(), $("#page").querySelector(`[data-id="${selectedId}"]`));
+    beginEditing(selected(), $("#page").querySelector(`[data-id="${selectedId}"]`), true);
   });
   $("#add-shape").addEventListener("click", () => addElement(shape(200, 200, 220, 150, "#dce9dc")));
   $("#add-image").addEventListener("click", () => $("#image-input").click());
