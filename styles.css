@@ -97,6 +97,8 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .element:not(.editing){cursor:move}
 .element-text{width:100%;height:100%;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;outline:0;line-height:1.25;cursor:inherit}
 .element.editing .element-text{cursor:text}
+.overflow-indicator{position:absolute;right:2px;bottom:2px;z-index:2;background:#a12e23;color:#fff;border-radius:4px;padding:4px 6px;font:700 11px/1.2 Arial,sans-serif;pointer-events:none}
+.overflow-measurement{position:fixed;left:-100000px;top:0;width:816px;height:1056px;visibility:hidden;pointer-events:none}
 .element img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .resize-handle{position:absolute;right:-6px;bottom:-6px;width:12px;height:12px;background:white;border:2px solid #608d6c;border-radius:50%;cursor:nwse-resize;z-index:4}
 .canvas-footer{width:min(100%,816px);margin:18px auto 0;display:flex;justify-content:space-between;color:#abb8aa;font-size:10px}
@@ -139,6 +141,10 @@ dialog::backdrop{background:#1d3024a6}
 .release-entry h3{margin:0;color:#3f6149;font-size:13px}
 .release-entry time{display:block;color:#9aa99d;font-size:10px;margin-top:4px}
 .release-entry ul{padding-left:19px;margin:10px 0 0;color:#64776a;font-size:12px;line-height:1.7}
+.overflow-list{display:flex;flex-wrap:wrap;gap:8px;max-height:35vh;overflow:auto;margin:22px 0}
+.overflow-location{border:1px solid #d5e3d5;border-radius:6px;padding:9px 12px;background:#f6faf5;color:#426c53;font-size:12px;font-weight:700}
+.overflow-location:hover{background:#e8f2e7}
+.overflow-actions{display:flex;justify-content:flex-end;gap:8px}
 #toast{position:fixed;bottom:55px;left:50%;transform:translate(-50%,10px);background:#304c39;color:white;padding:11px 16px;border-radius:7px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20}
 #toast.visible{opacity:1;transform:translate(-50%,0)}
 #print-pages{display:none}

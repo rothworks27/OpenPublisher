@@ -244,9 +244,53 @@
     return el;
   }
 
+  function textOverflows(content) {
+    return content.scrollHeight > content.clientHeight || content.scrollWidth > content.clientWidth;
+  }
+  function updateOverflowIndicator(element) {
+    const content = element.querySelector(".element-text");
+    if (!content) return;
+    const overflowing = textOverflows(content);
+    let indicator = element.querySelector(".overflow-indicator");
+    if (overflowing && !indicator) {
+      indicator = document.createElement("span");
+      indicator.className = "overflow-indicator";
+      indicator.textContent = "Text doesn't fit";
+      indicator.setAttribute("aria-hidden", "true");
+      element.append(indicator);
+    } else if (!overflowing && indicator) {
+      indicator.remove();
+    }
+    element.setAttribute("aria-label", overflowing ? "Text box: some text does not fit" : "Text box");
+  }
+  function findOverflowingText() {
+    const container = document.createElement("div");
+    container.className = "overflow-measurement";
+    container.setAttribute("aria-hidden", "true");
+    const fragment = document.createDocumentFragment();
+    const entries = [];
+    doc.pages.forEach((publicationPage, pageIndex) => {
+      let textBoxNumber = 0;
+      for (const item of publicationPage.elements) {
+        if (item.type !== "text") continue;
+        textBoxNumber++;
+        const element = elementNode(item);
+        fragment.append(element);
+        entries.push({ pageIndex, textBoxNumber, id: item.id, element });
+      }
+    });
+    container.append(fragment);
+    document.body.append(container);
+    try {
+      return entries.filter(entry => textOverflows(entry.element.firstElementChild));
+    } finally {
+      container.remove();
+    }
+  }
   function renderPage() {
     const container = $("#page");
     container.replaceChildren(...current().elements.map((item) => elementNode(item, true)));
+    container.querySelectorAll(".element").forEach(updateOverflowIndicator);
     $("#page-label").textContent = `PAGE ${currentPage + 1}`;
     $("#page-position").textContent = `Page ${currentPage + 1} of ${doc.pages.length}`;
     updateToolbar();
@@ -397,6 +441,7 @@
         item.y = clamp(initial.y + dy, 0, Math.max(0, HEIGHT - item.h));
       }
       Object.assign(active.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.w}px`, height: `${item.h}px` });
+      if (resize) updateOverflowIndicator(active);
     };
     const finish = () => {
       active.removeEventListener("pointermove", move);
@@ -418,6 +463,7 @@
     const item = selected();
     if (item && editingId === item.id && event.target.classList.contains("element-text")) {
       item.html = cleanHTML(event.target.innerHTML);
+      updateOverflowIndicator(event.target.closest(".element"));
       changed(); renderThumbnails();
     }
   });
@@ -439,6 +485,7 @@
       document.execCommand(command, false, value || null);
       savedRange = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
       item.html = cleanHTML(content.innerHTML);
+      updateOverflowIndicator(content.closest(".element"));
     } else if (command === "bold" || command === "italic" || command === "underline") {
       const tag = { bold: "b", italic: "i", underline: "u" }[command];
       const wrapper = document.createElement("div");
@@ -542,8 +589,7 @@
     reader.onerror = () => notify("Could not read this project file.");
     reader.readAsText(file);
   });
-  $("#print-project").addEventListener("click", () => {
-    endEditing(); renderPage(); saveLocal();
+  function printDocument() {
     const output = $("#print-pages");
     output.replaceChildren(...doc.pages.map((p) => {
       const sheet = document.createElement("div");
@@ -552,6 +598,37 @@
       return sheet;
     }));
     window.print();
+  }
+  $("#print-project").addEventListener("click", () => {
+    endEditing(); renderPage(); saveLocal();
+    const overflowing = findOverflowingText();
+    if (!overflowing.length) {
+      printDocument();
+      return;
+    }
+    const list = $("#overflow-list");
+    list.replaceChildren(...overflowing.map(entry => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "overflow-location";
+      button.textContent = `Page ${entry.pageIndex + 1}, text box ${entry.textBoxNumber}`;
+      button.addEventListener("click", () => {
+        $("#overflow-dialog").close();
+        currentPage = entry.pageIndex;
+        selectedId = entry.id;
+        editingId = null;
+        savedRange = null;
+        render();
+        $("#page").querySelector(`[data-id="${entry.id}"]`).scrollIntoView({ block: "center", inline: "nearest" });
+      });
+      return button;
+    }));
+    $("#overflow-dialog").showModal();
+  });
+  $("#overflow-back").addEventListener("click", () => $("#overflow-dialog").close());
+  $("#overflow-print-anyway").addEventListener("click", () => {
+    $("#overflow-dialog").close();
+    printDocument();
   });
   $("#choose-template").addEventListener("click", () => $("#template-dialog").showModal());
   $("#show-help").addEventListener("click", () => $("#help-dialog").showModal());

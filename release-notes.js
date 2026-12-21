@@ -1,6 +1,13 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.3.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Text boxes now show a warning when some text doesn't fit. Before printing or saving a PDF, you can find the affected boxes and fix them, or choose to print anyway."
+    ]
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-20",
     "changes": [
