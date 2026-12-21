@@ -738,8 +738,44 @@
     $("#document-name").value = doc.name;
     renderPage(); renderThumbnails(); updateZoom();
   }
+  function placeNewElement(item) {
+    const { width, height } = pageDimensions();
+    const maxX = Math.max(0, width - item.w);
+    const maxY = Math.max(0, height - item.h);
+    const preferredX = clamp(item.x, 0, maxX);
+    const preferredY = clamp(item.y, 0, maxY);
+    const obstacles = current().elements.filter(existing =>
+      existing.type !== "shape" || (existing.color !== "transparent" && existing.w * existing.h < width * height / 2)
+    );
+    const xs = new Set([preferredX, 0, maxX]);
+    const ys = new Set([preferredY, 0, maxY]);
+    const folds = (doc.pageSetup || DEFAULT_SETUP).trifold
+      ? [width / 3 + (currentPage % 2 ? 2 : -4), width * 2 / 3 + (currentPage % 2 ? 4 : -2)] : [];
+    if (folds.length) {
+      const smallestPanel = Math.min(folds[0], folds[1] - folds[0], width - folds[1]);
+      if (item.w <= smallestPanel) folds.forEach(fold => { xs.add(fold); xs.add(fold - item.w); });
+      else folds.length = 0;
+    }
+    for (let x = 0; x < maxX; x += 24) xs.add(x);
+    for (let y = 0; y < maxY; y += 24) ys.add(y);
+    let best = { x: preferredX, y: preferredY, overlap: Infinity, distance: Infinity };
+    for (const y of ys) for (const x of xs) {
+      if (x < 0 || x > maxX || folds.some(fold => x < fold && x + item.w > fold)) continue;
+      let overlap = 0;
+      for (const existing of obstacles) {
+        overlap += Math.max(0, Math.min(x + item.w, existing.x + existing.w) - Math.max(x, existing.x)) *
+          Math.max(0, Math.min(y + item.h, existing.y + existing.h) - Math.max(y, existing.y));
+        if (overlap > best.overlap) break;
+      }
+      const distance = (x - preferredX) ** 2 + (y - preferredY) ** 2;
+      if (overlap < best.overlap || (overlap === best.overlap && distance < best.distance)) best = { x, y, overlap, distance };
+    }
+    item.x = best.x; item.y = best.y;
+    return best.overlap > 0;
+  }
   function addElement(item) {
     endEditing();
+    const crowded = placeNewElement(item);
     const publicationPage = current();
     const beforeFocus = historyFocus();
     const index = publicationPage.elements.length;
@@ -747,6 +783,8 @@
     setSelection([item.id]); editingId = null; savedRange = null;
     recordHistory({ kind: "add-item", page: publicationPage, item, index, beforeFocus, afterFocus: historyFocus() });
     changed(); renderPage(); renderThumbnails();
+    $("#page").querySelector(`[data-id="${item.id}"]`).scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (crowded) notify("The page is crowded. Move the new object if it covers something.");
   }
   function endEditing() {
     coalescing = null;
@@ -1147,7 +1185,7 @@
   });
 
   $("#add-text").addEventListener("click", () => {
-    addElement(text("Double-click to edit text", 160, 150, 400, 100, { size: 26 }));
+    addElement(text("Double-click to edit text", 160, 150, (doc.pageSetup || DEFAULT_SETUP).trifold ? 288 : 400, 100, { size: 26 }));
     beginEditing(selected(), $("#page").querySelector(`[data-id="${selectedId}"]`), true);
   });
   $("#add-shape").addEventListener("click", () => addElement(shape(200, 200, 220, 150, "#dce9dc")));

@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.12.2",
+    "date": "2026-12-20",
+    "changes": [
+      "New text, shapes, and images now look for open space rather than always appearing in the same spot. On a crowded page, you may still need to move the new object.",
+      "New text boxes in a trifold are sized to fit a panel and placed without crossing a fold when space allows."
+    ]
+  },
+  {
     "version": "0.12.1",
     "date": "2026-12-20",
     "changes": [
