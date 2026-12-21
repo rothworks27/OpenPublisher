@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.4.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Undo and redo let you reverse edits, formatting, page changes, and moving or deleting objects. Use the toolbar or Ctrl/Cmd+Z and Ctrl+Y or Ctrl/Cmd+Shift+Z.",
+      "Undo history lasts while the current document is open; it resets when you reload or open a different document."
+    ]
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-20",
     "changes": [
