@@ -69,13 +69,13 @@ test("mixed selection moves together at zoom, duplicates and deletes atomically,
   await expect(page.locator("#page > .element")).toHaveCount(6);
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const download = await downloadPromise;
   const saved = JSON.parse(await fs.readFile(await download.path(), "utf8"));
   expect(saved.pages[0].elements.map(item => item.type)).toEqual(["text", "shape", "image", "text", "shape", "image"]);
   expect(saved.pages[0].elements[2].src).toBe(image);
   expect(saved.pages[0].elements[5].src).toBe(image);
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
   expect(await geometry(page)).toEqual(copied);
   page.once("dialog", dialog => dialog.accept());

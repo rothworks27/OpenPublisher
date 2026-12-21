@@ -50,11 +50,11 @@ test("overlapping objects can be selected, reordered, undone and restored", asyn
   await page.getByRole("button", { name: "To front" }).click();
   const expected = ["rgb(255, 0, 0)", "rgb(0, 0, 255)", "Hidden words"];
   expect(await pageOrder(page, ".thumbnail-content")).toEqual(expected);
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
   expect(await pageOrder(page, "#page")).toEqual(expected);
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const saved = JSON.parse(await fs.readFile(await (await downloadPromise).path(), "utf8"));
   expect(saved.pages[0].elements.map(item => item.type)).toEqual(["shape", "shape", "text"]);
   await openProject(page, saved);

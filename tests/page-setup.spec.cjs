@@ -66,12 +66,12 @@ test("objects can be positioned beyond the old Letter width on a landscape page"
   await page.mouse.up();
   const left = await shape.evaluate(element => parseFloat(element.style.left));
   expect(left).toBeGreaterThan(816);
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
   await expect(page.locator("#page-setup-label")).toHaveText("A4 · landscape");
   expect(await page.locator("#page .element").evaluate(element => parseFloat(element.style.left))).toBeCloseTo(left, 1);
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const saved = JSON.parse(await fs.readFile(await (await downloadPromise).path(), "utf8"));
   expect(saved.pageSetup).toEqual({ size: "a4", orientation: "landscape" });
   page.once("dialog", dialog => dialog.accept());
@@ -101,10 +101,10 @@ test("legacy files default to Letter and page setup persists, warns and is undoa
   await expect(page.locator("#page-setup-label")).toHaveText("US Letter · landscape");
   await page.getByRole("button", { name: "Redo", exact: true }).click();
   await expect(page.locator("#page-setup-label")).toHaveText("US Letter · portrait");
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const saved = JSON.parse(await fs.readFile(await (await downloadPromise).path(), "utf8"));
   expect(saved.pageSetup).toEqual({ size: "letter", orientation: "portrait" });
   expect(saved.pages[0].elements[0]).toMatchObject(shape);

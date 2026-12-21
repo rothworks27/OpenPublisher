@@ -33,7 +33,7 @@ test("clipped text is flagged, saved intact, and clears when the box is resized"
   await expect(page.locator("#page .element.selected")).toHaveAttribute("aria-label", "Text box: some text does not fit");
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const download = await downloadPromise;
   const saved = JSON.parse(await fs.readFile(await download.path(), "utf8"));
   expect(saved.pages[0].elements[0].html).toBe(text);
@@ -54,7 +54,7 @@ test("clipped text is flagged, saved intact, and clears when the box is resized"
   await page.mouse.up();
   await expect(page.locator("#page .overflow-indicator")).toHaveCount(0);
   await expect(page.locator("#page .element-text")).toHaveText(text);
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
   await expect(page.locator("#page .overflow-indicator")).toHaveCount(0);
   await expect(page.locator("#page .element-text")).toHaveText(text);

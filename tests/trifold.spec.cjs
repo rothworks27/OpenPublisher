@@ -32,7 +32,7 @@ test("the trifold template creates editable panels, preserves them, and prints t
   await expect(page.locator("#page .overflow-indicator")).toHaveCount(0);
   await page.locator("#page .element-text").filter({ hasText: "order of service here" }).dblclick();
   await page.locator("#page .editing [contenteditable=true]").fill("Welcome and opening prayer");
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
   await expect(page.locator("#page-setup-label")).toHaveText("US Letter · landscape");
   await expect(page.locator("#page .trifold-guides span")).toHaveCount(2);
@@ -41,7 +41,7 @@ test("the trifold template creates editable panels, preserves them, and prints t
   await expect(page.locator("#page")).toContainText("Welcome and opening prayer");
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const saved = JSON.parse(await fs.readFile(await (await downloadPromise).path(), "utf8"));
   expect(saved.pageSetup).toEqual({ size: "letter", orientation: "landscape", trifold: true });
   expect(saved.pages[0].elements.some(item => item.html === "Our Sunday service")).toBe(true);

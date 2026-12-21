@@ -74,7 +74,7 @@ for (const [count, paper, expected] of [
     }
     await page.emulateMedia({ media: null });
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: "Save project backup", exact: true }).click();
     const saved = JSON.parse(await fs.readFile(await (await downloadPromise).path(), "utf8"));
     expect(saved.pages.map(page => page.elements[0].html)).toEqual(publication.pages.map(page => page.elements[0].html));
 

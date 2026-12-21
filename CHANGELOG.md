@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.12.0] - 2026-12-20
+
+- Choose New tab to work on another project without replacing the document in your first tab. Each open tab keeps its own recovery copy when browser storage is available.
+- Save is now called Save backup. It downloads a new project file rather than updating an earlier file, so keep a backup for each project.
+
 ## [0.11.1] - 2026-12-20
 
 - Large project files can now be reopened instead of being rejected solely because of their size. You'll see a reminder that they may be slow or may not fit in browser storage.

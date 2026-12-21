@@ -62,7 +62,7 @@ test("copy and cut mixed objects across pages with undo, redo, and project reope
   await expect(page.locator("#page > .element")).toHaveCount(3);
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const download = await downloadPromise;
   const saved = JSON.parse(await fs.readFile(await download.path(), "utf8"));
   expect(saved.pages.map(page => page.elements.map(item => item.type))).toEqual([

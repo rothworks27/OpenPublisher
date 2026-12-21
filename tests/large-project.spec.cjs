@@ -36,7 +36,7 @@ test("a project over the former size limit can be opened without replacing work 
     expect(messages[1]).toContain("replaces the current document");
 
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: "Save project backup", exact: true }).click();
     const download = await downloadPromise;
     const saved = JSON.parse(await fs.readFile(await download.path(), "utf8"));
     expect(saved.pages[0].elements[0].html).toBe("<b>Preserved words</b>");
@@ -60,14 +60,14 @@ test("a large backup warns before download and cancellation preserves the docume
   let message = "";
   page.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
   const noDownload = page.waitForEvent("download", { timeout: 500 }).catch(() => null);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   expect(await noDownload).toBeNull();
   expect(message).toContain("browser storage");
   await expect(page.locator("#page .element-text").last()).toHaveText("Keep this");
 
   page.once("dialog", dialog => dialog.accept());
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const saved = JSON.parse(await fs.readFile(await (await downloadPromise).path(), "utf8"));
   expect(saved.pages[0].elements.at(-1).html).toBe("Keep this");
 });
@@ -88,10 +88,10 @@ test("storage failure is reported after opening and a backup remains downloadabl
     buffer: Buffer.from(JSON.stringify(publication))
   });
   await expect(page.locator("#document-name")).toHaveValue("Large project");
-  await expect(page.locator("#save-status")).toContainText("Not saved locally");
-  await expect(page.getByRole("status").filter({ hasText: "not saved in this browser" })).toBeVisible();
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab only");
+  await expect(page.getByRole("status").filter({ hasText: "browser recovery is limited" })).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const saved = JSON.parse(await fs.readFile(await (await downloadPromise).path(), "utf8"));
   expect(saved.pages[0].elements[0].html).toBe("<b>Preserved words</b>");
 });

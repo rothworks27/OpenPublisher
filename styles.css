@@ -26,7 +26,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .action-divider{margin:0 7px}
 .app{height:calc(100vh - 72px);display:flex}
 .rail{width:73px;flex-shrink:0;background:#fff;border-right:1px solid #e9ece7;display:flex;align-items:center;flex-direction:column;padding:17px 8px;gap:5px}
-.rail-button{width:56px;height:59px;border:0;border-radius:8px;background:transparent;color:#87968a;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;font-size:10px;font-weight:600}
+.rail-button{width:56px;height:59px;border:0;border-radius:8px;background:transparent;color:#87968a;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;font-size:10px;font-weight:600;text-decoration:none}
 .rail-button svg{width:20px;height:20px}
 .rail-button:hover,.rail-button.active{background:#eef4ee;color:#4a7458}
 .rail-text-icon{font-family:Georgia,serif;font-size:23px;line-height:20px}

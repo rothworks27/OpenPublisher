@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css?v=0.11.1">
-  <script src="release-notes.js?v=0.11.1" defer></script>
-  <script src="app.js?v=0.11.1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.12.0">
+  <script src="release-notes.js?v=0.12.0" defer></script>
+  <script src="app.js?v=0.12.0" defer></script>
   <style id="print-page-size"></style>
 </head>
 <body>
@@ -37,11 +37,11 @@
   <header class="topbar">
     <a class="brand" href="#" aria-label="OpenPublisher home"><span class="brand-mark"><svg><use href="#i-grid"/></svg></span><span>open<span class="brand-light">publisher</span></span></a>
     <div class="top-divider"></div>
-    <div class="document-title"><input id="document-name" aria-label="Document name" value="Sunday gathering"><span id="save-status"><svg><use href="#i-check"/></svg> Saved locally</span></div>
+    <div class="document-title"><input id="document-name" aria-label="Document name" value="Sunday gathering"><span id="save-status" title="Each tab has its own recovery copy. Save backup downloads a separate file."><svg><use href="#i-check"/></svg> Saved in this tab</span></div>
     <div class="top-actions">
       <button class="button button-quiet" id="show-feedback" aria-label="Feedback"><svg><use href="#i-feedback"/></svg><span>Feedback</span></button>
       <button class="button button-quiet" id="open-project" aria-label="Open"><svg><use href="#i-upload"/></svg><span>Open</span></button>
-      <button class="button button-quiet" id="save-project" aria-label="Save"><svg><use href="#i-download"/></svg><span>Save</span></button>
+      <button class="button button-quiet" id="save-project" aria-label="Save project backup" title="Downloads a new file without changing an existing backup."><svg><use href="#i-download"/></svg><span>Save backup</span></button>
       <span class="action-divider"></span>
       <button class="button button-quiet" id="show-booklet">Booklet</button>
       <button class="button button-primary" id="print-project"><svg><use href="#i-print"/></svg><span>Print / PDF</span></button>
@@ -55,6 +55,7 @@
       <button class="rail-button" id="add-text"><span class="rail-text-icon">T</span><span>Text</span></button>
       <button class="rail-button" id="add-image"><svg><use href="#i-image"/></svg><span>Image</span></button>
       <button class="rail-button" id="add-shape"><svg><use href="#i-shape"/></svg><span>Shape</span></button>
+      <a class="rail-button" id="open-new-tab" href="index.html" target="_blank" rel="noopener noreferrer" aria-label="Open another tab"><svg><use href="#i-pages"/></svg><span>New tab</span></a>
       <div class="rail-spacer"></div>
       <button class="rail-button" id="show-updates"><svg><use href="#i-sparkle"/></svg><span>What's new</span></button>
       <button class="rail-help" id="show-help" aria-label="Help">?</button>
@@ -202,7 +203,7 @@
   </dialog>
   <dialog id="help-dialog">
     <div class="dialog-header"><div><p class="eyebrow">GOOD TO KNOW</p><h2>A little help</h2></div><button class="close-dialog" aria-label="Close">×</button></div>
-    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Select a shape and choose Shape style for fills, gradients, and shadows.</p><p><strong>Work with several objects.</strong> Shift-click objects on the page, or turn on Select multiple and choose them in the object list. Drag a selected object to move them together, or use Duplicate or Delete. Select all and Clear work on the current page. Choose one object to resize or format it.</p><p><strong>Copy between pages.</strong> Select objects and use Copy, Cut, and Paste in the object list or Ctrl/Cmd + C, X, and V. Your device may share or sync the system clipboard. If access is denied, Copy and Paste can use a temporary in-app copy; Cut keeps the originals. Ordinary text editing uses its usual clipboard behavior.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers and enable background graphics in print settings.</p><p><strong>Fold a trifold.</strong> Start with the Trifold program template or turn on guides in Page setup. Page 1 is the outside: fold-in flap, back, then front cover. Page 2 is the inside. Use Print / PDF, not Booklet; select landscape and double-sided printing, and try flipping on the short edge. Print a test first because printers differ. Fold the left flap inward, then fold the front over it.</p><p><strong>Shortcuts.</strong> Use Ctrl/Cmd + Z to undo and Ctrl + Y or Ctrl/Cmd + Shift + Z to redo. Undo history is cleared when you reload or open a different document. Delete removes selected objects; Ctrl/Cmd + D duplicates them.</p></div>
+    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Select a shape and choose Shape style for fills, gradients, and shadows.</p><p><strong>Work with several objects.</strong> Shift-click objects on the page, or turn on Select multiple and choose them in the object list. Drag a selected object to move them together, or use Duplicate or Delete. Select all and Clear work on the current page. Choose one object to resize or format it.</p><p><strong>Copy between pages.</strong> Select objects and use Copy, Cut, and Paste in the object list or Ctrl/Cmd + C, X, and V. Your device may share or sync the system clipboard. If access is denied, Copy and Paste can use a temporary in-app copy; Cut keeps the originals. Ordinary text editing uses its usual clipboard behavior.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Multiple projects.</strong> Choose New tab on the left, then Open a different project there. Each open tab keeps its own recovery copy when browser storage is available, even after a refresh.</p><p><strong>Keep your work.</strong> The browser-wide copy keeps only the most recently saved project. Use Save backup for each project: it downloads a new file and does not update a file you opened earlier. Browser storage can be cleared, so keep your downloaded backups.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers and enable background graphics in print settings.</p><p><strong>Fold a trifold.</strong> Start with the Trifold program template or turn on guides in Page setup. Page 1 is the outside: fold-in flap, back, then front cover. Page 2 is the inside. Use Print / PDF, not Booklet; select landscape and double-sided printing, and try flipping on the short edge. Print a test first because printers differ. Fold the left flap inward, then fold the front over it.</p><p><strong>Shortcuts.</strong> Use Ctrl/Cmd + Z to undo and Ctrl + Y or Ctrl/Cmd + Shift + Z to redo. Undo history is cleared when you reload or open a different document. Delete removes selected objects; Ctrl/Cmd + D duplicates them.</p></div>
   </dialog>
   <dialog id="overflow-dialog" aria-labelledby="overflow-dialog-title" aria-describedby="overflow-dialog-description">
     <div class="dialog-header"><div><p class="eyebrow">BEFORE YOU PRINT</p><h2 id="overflow-dialog-title">Some text doesn't fit</h2><p id="overflow-dialog-description">The text boxes below contain hidden text that won't appear on paper or in your PDF. Select one to find it, then make the box larger or edit the text.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
