@@ -7,6 +7,7 @@ A simple, private page-layout editor for making programs, scripts, and other pri
 Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sample program is ready to edit; choose **Start with a template** for a blank page or script.
 
 - Double-click a text box to edit it. Select a box to move it, resize it, or format its contents.
+- Use the toolbar's **Undo** and **Redo** buttons, or Ctrl/Cmd+Z and Ctrl+Y or Ctrl/Cmd+Shift+Z. History resets when you reload or open a different document.
 - Use the left-hand tools to add text, images, shapes, and pages.
 - Your current document is saved in browser storage when available. Use **Save** to download an `.openpublisher` backup; **Open** restores one.
 - Use **Print / PDF** to print or to save a PDF from the browser's print dialog. Disable browser headers and footers for best results.

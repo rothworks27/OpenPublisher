@@ -68,6 +68,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .toolbar-separator{width:1px;height:24px;background:#ecefeb;flex-shrink:0}
 .format-button{width:30px;height:30px;border:0;background:transparent;border-radius:5px;color:#66786b;display:grid;place-items:center;font-size:14px}
 .format-button:hover,.format-button.active{background:#edf4ed;color:#3e6b4c}
+.format-button:disabled{opacity:.4;cursor:default}
 .format-button svg{width:16px;height:16px}
 .bold{font-weight:700}.italic{font-style:italic;font-family:Georgia,serif}.underline{text-decoration:underline}
 .color-control{position:relative;width:28px;height:30px;display:grid;place-items:center;color:#53695a;font-weight:700;font-size:13px;cursor:pointer}

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css?v=0.3.0">
-  <script src="release-notes.js?v=0.3.0" defer></script>
-  <script src="app.js?v=0.3.0" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.4.0">
+  <script src="release-notes.js?v=0.4.0" defer></script>
+  <script src="app.js?v=0.4.0" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg">
@@ -27,6 +27,7 @@
     <symbol id="i-center" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5m5 5H10a6 6 0 0 0 0 12h2"/></symbol>
     <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
     <symbol id="i-feedback" viewBox="0 0 24 24"><path d="M5 18H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 3v-3Z"/><path d="M7 8h10M7 12h7"/></symbol>
@@ -69,6 +70,11 @@
 
     <section class="workspace" aria-label="Document editor">
       <div class="toolbar" aria-label="Formatting toolbar">
+        <div class="toolbar-group">
+          <button class="format-button" id="undo" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo"><svg><use href="#i-undo"/></svg></button>
+          <button class="format-button" id="redo" title="Redo (Ctrl+Y or Ctrl/Cmd+Shift+Z)" aria-label="Redo"><svg><use href="#i-redo"/></svg></button>
+        </div>
+        <div class="toolbar-separator"></div>
         <div class="toolbar-group">
           <label class="sr-only" for="font-family">Font</label>
           <select id="font-family" title="Font"><option value="Georgia">Georgia</option><option value="Arial">Arial</option><option value="Verdana">Verdana</option><option value="Times New Roman">Times New Roman</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Courier New">Courier New</option></select>
@@ -123,7 +129,7 @@
   </dialog>
   <dialog id="help-dialog">
     <div class="dialog-header"><div><p class="eyebrow">GOOD TO KNOW</p><h2>A little help</h2></div><button class="close-dialog" aria-label="Close">×</button></div>
-    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Use the color control to change a shape's fill.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers in print settings.</p><p><strong>Shortcuts.</strong> Delete removes a selected element; Ctrl/Cmd + D duplicates it. Click outside an element to deselect.</p></div>
+    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Use the color control to change a shape's fill.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers in print settings.</p><p><strong>Shortcuts.</strong> Use Ctrl/Cmd + Z to undo and Ctrl + Y or Ctrl/Cmd + Shift + Z to redo. Undo history is cleared when you reload or open a different document. Delete removes a selected element; Ctrl/Cmd + D duplicates it.</p></div>
   </dialog>
   <dialog id="overflow-dialog" aria-labelledby="overflow-dialog-title" aria-describedby="overflow-dialog-description">
     <div class="dialog-header"><div><p class="eyebrow">BEFORE YOU PRINT</p><h2 id="overflow-dialog-title">Some text doesn't fit</h2><p id="overflow-dialog-description">The text boxes below contain hidden text that won't appear on paper or in your PDF. Select one to find it, then make the box larger or edit the text.</p></div><button class="close-dialog" aria-label="Close">×</button></div>

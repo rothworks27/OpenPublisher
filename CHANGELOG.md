@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.0] - 2026-12-20
+
+- Undo and redo let you reverse edits, formatting, page changes, and moving or deleting objects. Use the toolbar or Ctrl/Cmd+Z and Ctrl+Y or Ctrl/Cmd+Shift+Z.
+- Undo history lasts while the current document is open; it resets when you reload or open a different document.
+
 ## [0.3.0] - 2026-12-20
 
 - Text boxes now show a warning when some text doesn't fit. Before printing or saving a PDF, you can find the affected boxes and fix them, or choose to print anyway.

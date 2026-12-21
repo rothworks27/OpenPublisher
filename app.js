@@ -4,6 +4,8 @@
   const WIDTH = 816;
   const HEIGHT = 1056;
   const STORAGE_KEY = "openpublisher.document.v1";
+  const HISTORY_LIMIT = 50;
+  const HISTORY_BYTES = 32 * 1024 * 1024;
   const $ = (selector) => document.querySelector(selector);
   const uid = () => `item-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -60,6 +62,10 @@
   let toastTimer;
   let storageAvailable = true;
   let protectStoredDocument = false;
+  let undoStack = [];
+  let redoStack = [];
+  let coalescing = null;
+  let applyingFormat = false;
 
   function notify(message) {
     const toast = $("#toast");
@@ -203,6 +209,126 @@
   function current() { return doc.pages[currentPage]; }
   function selected() { return current().elements.find((item) => item.id === selectedId); }
 
+  function historyFocus() {
+    return { page: current(), selectedId };
+  }
+  function historyItemCost(item) {
+    return 2 * ((item.html || "").length + (item.src || "").length);
+  }
+  function historyCost(action) {
+    if (action.kind === "properties") {
+      return 2 * [...Object.values(action.before), ...Object.values(action.after)]
+        .reduce((sum, value) => sum + (typeof value === "string" ? value.length : 0), 0);
+    }
+    if (action.kind === "name") return 2 * (action.before.length + action.after.length);
+    if (action.item) return historyItemCost(action.item);
+    return action.page.elements.reduce((sum, item) => sum + historyItemCost(item), 0);
+  }
+  function updateHistoryButtons() {
+    $("#undo").disabled = undoStack.length === 0;
+    $("#redo").disabled = redoStack.length === 0;
+  }
+  function resetHistory() {
+    undoStack = [];
+    redoStack = [];
+    coalescing = null;
+    updateHistoryButtons();
+  }
+  function recordHistory(action, group = null) {
+    const now = Date.now();
+    const previous = undoStack[undoStack.length - 1];
+    if (group && coalescing === previous && previous.group === group &&
+        previous.kind === action.kind && previous.item === action.item &&
+        previous.page === action.page && now - previous.time < 1000 && !redoStack.length) {
+      previous.after = action.after;
+      previous.afterFocus = action.afterFocus;
+      previous.time = now;
+    } else {
+      action.group = group;
+      action.time = now;
+      undoStack.push(action);
+      coalescing = group ? action : null;
+    }
+    redoStack = [];
+    let bytes = undoStack.reduce((sum, entry) => sum + historyCost(entry), 0);
+    while (undoStack.length > 1 && (undoStack.length > HISTORY_LIMIT || bytes > HISTORY_BYTES)) {
+      bytes -= historyCost(undoStack.shift());
+    }
+    updateHistoryButtons();
+  }
+  function recordProperties(page, item, before, after, group = null) {
+    if (Object.keys(before).every(key => before[key] === after[key])) return;
+    const focus = historyFocus();
+    recordHistory({ kind: "properties", page, item, before, after, beforeFocus: focus, afterFocus: focus }, group);
+  }
+  function textProperties(item) {
+    return { html: item.html, font: item.font, size: item.size, color: item.color, align: item.align };
+  }
+  function inputGroup(event) {
+    return ["insertText", "insertCompositionText", "deleteContentBackward", "deleteContentForward"].includes(event.inputType)
+      ? event.inputType : null;
+  }
+  function applyHistory(direction) {
+    const source = direction === "undo" ? undoStack : redoStack;
+    if (!source.length) return;
+    const activeElement = document.activeElement;
+    const wasEditing = activeElement && activeElement.closest("#page .editing .element-text") ? editingId : null;
+    const wasNaming = document.activeElement === $("#document-name");
+    endEditing();
+    coalescing = null;
+    const action = source.pop();
+    const undoing = direction === "undo";
+    if (action.kind === "properties") {
+      Object.assign(action.item, undoing ? action.before : action.after);
+    } else if (action.kind === "name") {
+      doc.name = undoing ? action.before : action.after;
+    } else if (action.kind === "add-item" || action.kind === "remove-item") {
+      const insert = (action.kind === "add-item") !== undoing;
+      const index = action.page.elements.indexOf(action.item);
+      if ((insert && index !== -1) || (!insert && index === -1)) {
+        source.push(action);
+        notify(`Could not ${direction} this change.`);
+        return;
+      }
+      if (insert) action.page.elements.splice(action.index, 0, action.item);
+      else action.page.elements.splice(index, 1);
+    } else {
+      const insert = (action.kind === "add-page") !== undoing;
+      const index = doc.pages.indexOf(action.page);
+      if ((insert && index !== -1) || (!insert && index === -1)) {
+        source.push(action);
+        notify(`Could not ${direction} this change.`);
+        return;
+      }
+      if (insert) doc.pages.splice(action.index, 0, action.page);
+      else doc.pages.splice(index, 1);
+    }
+    (undoing ? redoStack : undoStack).push(action);
+    const focus = undoing ? action.beforeFocus : action.afterFocus;
+    const pageIndex = doc.pages.indexOf(focus.page);
+    currentPage = pageIndex >= 0 ? pageIndex : 0;
+    selectedId = current().elements.some(item => item.id === focus.selectedId) ? focus.selectedId : null;
+    editingId = wasEditing && wasEditing === selectedId && selected() && selected().type === "text" ? selectedId : null;
+    savedRange = null;
+    render();
+    if (editingId) {
+      const content = $("#page .editing .element-text");
+      content.focus();
+      const range = document.createRange();
+      range.selectNodeContents(content);
+      range.collapse(false);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    } else if (wasNaming && action.kind === "name") {
+      const name = $("#document-name");
+      name.focus();
+      name.setSelectionRange(name.value.length, name.value.length);
+    }
+    updateHistoryButtons();
+    changed();
+  }
+
   function elementNode(item, interactive = false) {
     const el = document.createElement("div");
     el.className = "element";
@@ -323,15 +449,19 @@
         remove.addEventListener("click", (event) => {
           event.stopPropagation();
           if (!confirm(`Remove page ${index + 1}?`)) return;
+          endEditing();
+          const beforeFocus = historyFocus();
+          const removedPage = doc.pages[index];
           doc.pages.splice(index, 1);
           if (currentPage > index) currentPage--;
           else if (currentPage >= doc.pages.length) currentPage = doc.pages.length - 1;
           selectedId = editingId = null;
+          recordHistory({ kind: "remove-page", page: removedPage, index, beforeFocus, afterFocus: historyFocus() });
           changed(); render();
         });
         details.append(document.createElement("br"), remove);
       }
-      const select = () => { currentPage = index; selectedId = editingId = null; savedRange = null; render(); };
+      const select = () => { endEditing(); currentPage = index; selectedId = editingId = null; savedRange = null; render(); };
       row.addEventListener("click", select);
       row.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); } });
       row.append(number, thumb, details);
@@ -369,11 +499,17 @@
     renderPage(); renderThumbnails(); updateZoom();
   }
   function addElement(item) {
-    current().elements.push(item);
+    endEditing();
+    const publicationPage = current();
+    const beforeFocus = historyFocus();
+    const index = publicationPage.elements.length;
+    publicationPage.elements.push(item);
     selectedId = item.id; editingId = null; savedRange = null;
+    recordHistory({ kind: "add-item", page: publicationPage, item, index, beforeFocus, afterFocus: historyFocus() });
     changed(); renderPage(); renderThumbnails();
   }
   function endEditing() {
+    coalescing = null;
     if (!editingId) return;
     const item = selected();
     const content = $("#page .editing .element-text");
@@ -399,14 +535,24 @@
   }
   function addPage() {
     endEditing();
-    doc.pages.splice(currentPage + 1, 0, page());
+    const beforeFocus = historyFocus();
+    const index = currentPage + 1;
+    const newPage = page();
+    doc.pages.splice(index, 0, newPage);
     currentPage++; selectedId = null;
+    recordHistory({ kind: "add-page", page: newPage, index, beforeFocus, afterFocus: historyFocus() });
     changed(); render();
   }
   function removeSelected() {
-    if (!selected()) return;
-    current().elements = current().elements.filter((item) => item.id !== selectedId);
+    const item = selected();
+    if (!item) return;
+    endEditing();
+    const publicationPage = current();
+    const beforeFocus = historyFocus();
+    const index = publicationPage.elements.indexOf(item);
+    publicationPage.elements.splice(index, 1);
     selectedId = editingId = null; savedRange = null;
+    recordHistory({ kind: "remove-item", page: publicationPage, item, index, beforeFocus, afterFocus: historyFocus() });
     changed(); renderPage(); renderThumbnails();
   }
   function duplicateSelected() {
@@ -421,7 +567,10 @@
     const el = event.target.closest(".element");
     if (!el) { endEditing(); selectedId = null; renderPage(); return; }
     const id = el.dataset.id;
-    if (editingId === id && !event.target.classList.contains("resize-handle") && event.target.closest(".element-text")) return;
+    if (editingId === id && !event.target.classList.contains("resize-handle") && event.target.closest(".element-text")) {
+      coalescing = null;
+      return;
+    }
     const resize = event.target.classList.contains("resize-handle");
     if (selectedId !== id) selectItem(id);
     const item = selected();
@@ -429,6 +578,7 @@
     event.preventDefault();
     const startX = event.clientX, startY = event.clientY;
     const initial = { x: item.x, y: item.y, w: item.w, h: item.h };
+    const publicationPage = current();
     const active = $("#page").querySelector(`[data-id="${item.id}"]`);
     active.setPointerCapture(event.pointerId);
     const move = (e) => {
@@ -447,6 +597,7 @@
       active.removeEventListener("pointermove", move);
       active.removeEventListener("pointerup", finish);
       active.removeEventListener("pointercancel", finish);
+      recordProperties(publicationPage, item, initial, { x: item.x, y: item.y, w: item.w, h: item.h });
       changed(); renderThumbnails();
     };
     active.addEventListener("pointermove", move);
@@ -462,7 +613,9 @@
   $("#page").addEventListener("input", (event) => {
     const item = selected();
     if (item && editingId === item.id && event.target.classList.contains("element-text")) {
+      const before = item.html;
       item.html = cleanHTML(event.target.innerHTML);
+      if (!applyingFormat) recordProperties(current(), item, { html: before }, { html: item.html }, inputGroup(event));
       updateOverflowIndicator(event.target.closest(".element"));
       changed(); renderThumbnails();
     }
@@ -477,12 +630,15 @@
   function applyFormat(command, value) {
     const item = selected();
     if (!item || item.type !== "text") return;
+    const publicationPage = current();
+    const before = textProperties(item);
     let content = $("#page .editing .element-text");
     if (content && savedRange && content.contains(savedRange.commonAncestorContainer)) {
       content.focus();
       const selection = window.getSelection();
       selection.removeAllRanges(); selection.addRange(savedRange);
-      document.execCommand(command, false, value || null);
+      applyingFormat = true;
+      try { document.execCommand(command, false, value || null); } finally { applyingFormat = false; }
       savedRange = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
       item.html = cleanHTML(content.innerHTML);
       updateOverflowIndicator(content.closest(".element"));
@@ -501,6 +657,7 @@
       if (command.startsWith("justify")) item.align = command.slice(7).toLowerCase();
       renderPage();
     }
+    recordProperties(publicationPage, item, before, textProperties(item));
     changed(); renderThumbnails(); updateToolbar();
   }
   document.querySelectorAll("[data-command], [data-align]").forEach((button) => {
@@ -511,12 +668,20 @@
   $("#font-size").addEventListener("change", (event) => {
     const size = clamp(Number(event.target.value) || 20, 8, 120);
     const item = selected();
-    if (item && item.type === "text") { item.size = size; savedRange = null; changed(); renderPage(); renderThumbnails(); }
+    if (item && item.type === "text") {
+      const before = item.size;
+      item.size = size; savedRange = null;
+      recordProperties(current(), item, { size: before }, { size });
+      changed(); renderPage(); renderThumbnails();
+    }
   });
   $("#text-color").addEventListener("input", (event) => {
     const item = selected();
     if (item && item.type === "shape") {
-      item.color = event.target.value; changed(); renderPage(); renderThumbnails();
+      const before = item.color;
+      item.color = event.target.value;
+      recordProperties(current(), item, { color: before }, { color: item.color }, "shape-color");
+      changed(); renderPage(); renderThumbnails();
     } else applyFormat("foreColor", event.target.value);
   });
 
@@ -549,13 +714,43 @@
   $("#show-pages").addEventListener("click", () => $(".pages-panel").scrollIntoView({ block: "nearest" }));
   $("#delete-object").addEventListener("click", removeSelected);
   $("#duplicate-object").addEventListener("click", duplicateSelected);
-  $("#document-name").addEventListener("input", (event) => { doc.name = event.target.value.slice(0, 120); changed(); });
+  $("#document-name").addEventListener("input", (event) => {
+    const before = doc.name;
+    doc.name = event.target.value.slice(0, 120);
+    if (before !== doc.name) {
+      const focus = historyFocus();
+      recordHistory({ kind: "name", before, after: doc.name, beforeFocus: focus, afterFocus: focus }, inputGroup(event));
+      changed();
+    }
+  });
+  for (const [id, direction] of [["#undo", "undo"], ["#redo", "redo"]]) {
+    $(id).addEventListener("mousedown", event => event.preventDefault());
+    $(id).addEventListener("click", () => applyHistory(direction));
+  }
+  for (const selector of ["#page", "#document-name"]) {
+    $(selector).addEventListener("beforeinput", event => {
+      if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
+        event.preventDefault();
+        applyHistory(event.inputType === "historyUndo" ? "undo" : "redo");
+      }
+    });
+  }
   $("#zoom-out").addEventListener("click", () => { fitMode = false; zoom = clamp(zoom - .1, .3, 1.5); updateZoom(); });
   $("#zoom-in").addEventListener("click", () => { fitMode = false; zoom = clamp(zoom + .1, .3, 1.5); updateZoom(); });
   $("#zoom-fit").addEventListener("click", () => { fitMode = true; updateZoom(); });
   window.addEventListener("resize", updateZoom);
   window.addEventListener("beforeunload", saveLocal);
   document.addEventListener("keydown", (event) => {
+    if (document.querySelector("dialog[open]") || event.isComposing) return;
+    const historyKey = (event.ctrlKey || event.metaKey) && !event.altKey &&
+      (event.key.toLowerCase() === "z" || event.key.toLowerCase() === "y");
+    const nativeField = event.target.closest("input, select, textarea") && event.target.id !== "document-name";
+    if (historyKey && !nativeField) {
+      event.preventDefault();
+      applyHistory(event.key.toLowerCase() === "y" || event.shiftKey ? "redo" : "undo");
+      return;
+    }
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) coalescing = null;
     if (event.target.closest("input, select, textarea, [contenteditable=true]") || document.querySelector("dialog[open]")) return;
     if ((event.key === "Delete" || event.key === "Backspace") && selectedId) { event.preventDefault(); removeSelected(); }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d" && selectedId) { event.preventDefault(); duplicateSelected(); }
@@ -582,7 +777,7 @@
       try {
         const loaded = validateDocument(JSON.parse(reader.result));
         if (!confirm("Open this project? This replaces the current document. Save it first if you'd like to keep it.")) return;
-        doc = loaded; currentPage = 0; selectedId = editingId = null; savedRange = null; protectStoredDocument = false;
+        doc = loaded; currentPage = 0; selectedId = editingId = null; savedRange = null; protectStoredDocument = false; resetHistory();
         saveLocal(); render(); notify("Project opened.");
       } catch { notify("Could not open this project file."); }
     };
@@ -636,7 +831,7 @@
   document.querySelectorAll(".close-dialog").forEach((button) => button.addEventListener("click", () => button.closest("dialog").close()));
   document.querySelectorAll("[data-template]").forEach((button) => button.addEventListener("click", () => {
     if (!confirm("Start a new document? This replaces the current document. Save it first if you'd like to keep it.")) return;
-    doc = makeDocument(button.dataset.template); currentPage = 0; selectedId = editingId = null; savedRange = null; protectStoredDocument = false;
+    doc = makeDocument(button.dataset.template); currentPage = 0; selectedId = editingId = null; savedRange = null; protectStoredDocument = false; resetHistory();
     $("#template-dialog").close(); saveLocal(); render();
   }));
   let restored = true;
@@ -651,6 +846,7 @@
     notify("Your last document could not be restored. It has not been overwritten.");
   }
   render();
+  resetHistory();
   if (restored) saveLocal();
   initializeReleaseNotes();
 })();
