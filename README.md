@@ -10,6 +10,7 @@ Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sam
 - Use the toolbar's **Undo** and **Redo** buttons, or Ctrl/Cmd+Z and Ctrl+Y or Ctrl/Cmd+Shift+Z. History resets when you reload or open a different document.
 - Use the left-hand tools to add text, images, shapes, and pages.
 - Use **Objects on this page** beneath the page list to select overlapping objects and change their front-to-back order. Select a covered text box and choose **Edit text** to edit it without changing its order.
+- Select a shape and choose **Shape style** for solid, gradient, or transparent fills and adjustable shadows. The preview shows the effect before you apply it.
 - Choose **Page setup** above the page for US Letter or A4, in portrait or landscape. Changing the page size keeps objects in place and warns if they extend beyond the page.
 - For a folded handout, choose **Start with a template → Trifold program**. Page 1 is the outside (fold-in flap, back, front cover); page 2 is the inside. Fold guides can also be enabled in Page setup and do not print.
 - Your current document is saved in browser storage when available. Use **Save** to download an `.openpublisher` backup; **Open** restores one.

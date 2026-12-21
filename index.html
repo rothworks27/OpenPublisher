@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css?v=0.8.0">
-  <script src="release-notes.js?v=0.8.0" defer></script>
-  <script src="app.js?v=0.8.0" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.9.0">
+  <script src="release-notes.js?v=0.9.0" defer></script>
+  <script src="app.js?v=0.9.0" defer></script>
   <style id="print-page-size"></style>
 </head>
 <body>
@@ -39,9 +39,9 @@
     <div class="top-divider"></div>
     <div class="document-title"><input id="document-name" aria-label="Document name" value="Sunday gathering"><span id="save-status"><svg><use href="#i-check"/></svg> Saved locally</span></div>
     <div class="top-actions">
-      <button class="button button-quiet" id="show-feedback"><svg><use href="#i-feedback"/></svg><span>Feedback</span></button>
-      <button class="button button-quiet" id="open-project"><svg><use href="#i-upload"/></svg><span>Open</span></button>
-      <button class="button button-quiet" id="save-project"><svg><use href="#i-download"/></svg><span>Save</span></button>
+      <button class="button button-quiet" id="show-feedback" aria-label="Feedback"><svg><use href="#i-feedback"/></svg><span>Feedback</span></button>
+      <button class="button button-quiet" id="open-project" aria-label="Open"><svg><use href="#i-upload"/></svg><span>Open</span></button>
+      <button class="button button-quiet" id="save-project" aria-label="Save"><svg><use href="#i-download"/></svg><span>Save</span></button>
       <span class="action-divider"></span>
       <button class="button button-quiet" id="show-booklet">Booklet</button>
       <button class="button button-primary" id="print-project"><svg><use href="#i-print"/></svg><span>Print / PDF</span></button>
@@ -87,6 +87,7 @@
         <div class="toolbar-group">
           <button class="format-button" id="undo" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo"><svg><use href="#i-undo"/></svg></button>
           <button class="format-button" id="redo" title="Redo (Ctrl+Y or Ctrl/Cmd+Shift+Z)" aria-label="Redo"><svg><use href="#i-redo"/></svg></button>
+          <button class="shape-style-button" id="show-shape-style" hidden>Shape style</button>
         </div>
         <div class="toolbar-separator"></div>
         <div class="toolbar-group">
@@ -133,6 +134,25 @@
 
   <input type="file" id="image-input" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
   <input type="file" id="project-input" accept=".openpublisher,application/json" hidden>
+  <dialog id="shape-style-dialog" aria-labelledby="shape-style-title">
+    <div class="dialog-header"><div><p class="eyebrow">MAKE IT YOURS</p><h2 id="shape-style-title">Shape style</h2><p>Choose a fill and an optional shadow.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
+    <div class="shape-style-layout">
+      <div class="shape-style-fields">
+        <label>Fill <select id="shape-fill-mode"><option value="solid">Solid color</option><option value="gradient">Two-color gradient</option><option value="none">No fill</option></select></label>
+        <label id="shape-first-color-label">Fill color <input type="color" id="shape-first-color"></label>
+        <label id="shape-second-color-label">Second color <input type="color" id="shape-second-color"></label>
+        <label id="shape-angle-label">Gradient direction (degrees) <input type="number" id="shape-angle" min="0" max="360" step="1"></label>
+        <label class="shape-shadow-check"><input type="checkbox" id="shape-shadow-enabled"> Add shadow</label>
+        <label class="shape-shadow-field">Shadow color <input type="color" id="shape-shadow-color"></label>
+        <label class="shape-shadow-field">Shadow opacity (%) <input type="number" id="shape-shadow-opacity" min="0" max="100" step="1"></label>
+        <label class="shape-shadow-field">Horizontal offset (px) <input type="number" id="shape-shadow-x" min="-50" max="50" step="1"></label>
+        <label class="shape-shadow-field">Vertical offset (px) <input type="number" id="shape-shadow-y" min="-50" max="50" step="1"></label>
+        <label class="shape-shadow-field">Blur (px) <input type="number" id="shape-shadow-blur" min="0" max="50" step="1"></label>
+      </div>
+      <div class="shape-preview-area"><span>Preview</span><div id="shape-style-preview" aria-label="Shape style preview"></div></div>
+    </div>
+    <div class="overflow-actions"><button class="button button-quiet dialog-cancel">Cancel</button><button class="button button-primary" id="apply-shape-style">Apply</button></div>
+  </dialog>
   <dialog id="booklet-dialog" aria-labelledby="booklet-title">
     <div class="dialog-header"><div><p class="eyebrow">PRINT A FOLDED PROGRAM</p><h2 id="booklet-title">Booklet preview</h2><p>Pages are reduced to fit two on each side. Blank pages are added only to the printout.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
     <div class="booklet-options"><label>Sheet paper size <select id="booklet-paper"><option value="letter">US Letter</option><option value="a4">A4</option></select></label></div>
@@ -165,7 +185,7 @@
   </dialog>
   <dialog id="help-dialog">
     <div class="dialog-header"><div><p class="eyebrow">GOOD TO KNOW</p><h2>A little help</h2></div><button class="close-dialog" aria-label="Close">×</button></div>
-    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Use the color control to change a shape's fill.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers in print settings.</p><p><strong>Fold a trifold.</strong> Start with the Trifold program template or turn on guides in Page setup. Page 1 is the outside: fold-in flap, back, then front cover. Page 2 is the inside. Use Print / PDF, not Booklet; select landscape and double-sided printing, and try flipping on the short edge. Print a test first because printers differ. Fold the left flap inward, then fold the front over it.</p><p><strong>Shortcuts.</strong> Use Ctrl/Cmd + Z to undo and Ctrl + Y or Ctrl/Cmd + Shift + Z to redo. Undo history is cleared when you reload or open a different document. Delete removes a selected element; Ctrl/Cmd + D duplicates it.</p></div>
+    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Select a shape and choose Shape style for fills, gradients, and shadows.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers and enable background graphics in print settings.</p><p><strong>Fold a trifold.</strong> Start with the Trifold program template or turn on guides in Page setup. Page 1 is the outside: fold-in flap, back, then front cover. Page 2 is the inside. Use Print / PDF, not Booklet; select landscape and double-sided printing, and try flipping on the short edge. Print a test first because printers differ. Fold the left flap inward, then fold the front over it.</p><p><strong>Shortcuts.</strong> Use Ctrl/Cmd + Z to undo and Ctrl + Y or Ctrl/Cmd + Shift + Z to redo. Undo history is cleared when you reload or open a different document. Delete removes a selected element; Ctrl/Cmd + D duplicates it.</p></div>
   </dialog>
   <dialog id="overflow-dialog" aria-labelledby="overflow-dialog-title" aria-describedby="overflow-dialog-description">
     <div class="dialog-header"><div><p class="eyebrow">BEFORE YOU PRINT</p><h2 id="overflow-dialog-title">Some text doesn't fit</h2><p id="overflow-dialog-description">The text boxes below contain hidden text that won't appear on paper or in your PDF. Select one to find it, then make the box larger or edit the text.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
