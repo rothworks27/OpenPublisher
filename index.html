@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css?v=0.5.0">
-  <script src="release-notes.js?v=0.5.0" defer></script>
-  <script src="app.js?v=0.5.0" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.6.0">
+  <script src="release-notes.js?v=0.6.0" defer></script>
+  <script src="app.js?v=0.6.0" defer></script>
   <style id="print-page-size"></style>
 </head>
 <body>
@@ -63,6 +63,18 @@
       <div class="panel-heading"><div><p class="eyebrow">YOUR DOCUMENT</p><h2>Pages <span id="page-count">1</span></h2></div><button class="icon-button" id="add-page-top" title="Add page" aria-label="Add page"><svg><use href="#i-plus"/></svg></button></div>
       <div class="page-list" id="page-list"></div>
       <button class="add-page" id="add-page"><svg><use href="#i-plus"/></svg> Add a page</button>
+      <section class="layers-panel" aria-labelledby="layers-title">
+        <h3 id="layers-title">Objects on this page</h3>
+        <p>Top of list is in front. Text being edited appears in front temporarily.</p>
+        <div class="layer-list" id="layer-list" aria-label="Page objects"></div>
+        <div class="layer-controls" aria-label="Arrange selected object">
+          <button id="bring-front" title="Bring to front">To front</button>
+          <button id="bring-forward" title="Bring forward">Forward</button>
+          <button id="send-backward" title="Send backward">Backward</button>
+          <button id="send-back" title="Send to back">To back</button>
+          <button id="edit-layer">Edit text</button>
+        </div>
+      </section>
       <div class="panel-bottom">
         <div class="tip-icon"><svg><use href="#i-sparkle"/></svg></div>
         <p><strong>A little tip</strong><br>Double-click text to edit it. Drag the edges to move things around.</p>

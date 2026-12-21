@@ -298,6 +298,15 @@
       doc.name = undoing ? action.before : action.after;
     } else if (action.kind === "setup") {
       doc.pageSetup = { ...(undoing ? action.before : action.after) };
+    } else if (action.kind === "reorder-item") {
+      const index = action.page.elements.indexOf(action.item);
+      if (index === -1) {
+        source.push(action);
+        notify(`Could not ${direction} this change.`);
+        return;
+      }
+      action.page.elements.splice(index, 1);
+      action.page.elements.splice(undoing ? action.beforeIndex : action.afterIndex, 0, action.item);
     } else if (action.kind === "add-item" || action.kind === "remove-item") {
       const insert = (action.kind === "add-item") !== undoing;
       const index = action.page.elements.indexOf(action.item);
@@ -491,6 +500,62 @@
       list.append(row);
     });
     $("#page-count").textContent = doc.pages.length;
+    renderLayers();
+  }
+  function renderLayers() {
+    const list = $("#layer-list");
+    const items = current().elements;
+    list.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement("span");
+      empty.className = "layer-empty";
+      empty.textContent = "No objects on this page.";
+      list.append(empty);
+    }
+    [...items].reverse().forEach((item, index) => {
+      const button = document.createElement("button");
+      button.className = "layer-item";
+      button.dataset.id = item.id;
+      let label = item.type === "text" ? "Text" : item.type === "image" ? "Image" : "Shape";
+      if (item.type === "text") {
+        const content = document.createElement("div");
+        content.innerHTML = item.html;
+        const preview = content.textContent.replace(/\s+/g, " ").trim();
+        if (preview) label += `: ${preview.slice(0, 60)}`;
+      }
+      button.textContent = `${items.length - index}. ${label}`;
+      button.title = button.textContent;
+      button.addEventListener("click", () => selectItem(item.id));
+      list.append(button);
+    });
+    updateLayers();
+  }
+  function updateLayers() {
+    const items = current().elements;
+    const index = items.findIndex(item => item.id === selectedId);
+    for (const button of $("#layer-list").querySelectorAll(".layer-item")) {
+      button.setAttribute("aria-pressed", String(button.dataset.id === selectedId));
+    }
+    $("#bring-front").disabled = $("#bring-forward").disabled = index < 0 || index === items.length - 1;
+    $("#send-backward").disabled = $("#send-back").disabled = index <= 0;
+    $("#edit-layer").disabled = index < 0 || items[index].type !== "text";
+  }
+  function reorderSelected(destination) {
+    const item = selected();
+    if (!item) return;
+    endEditing();
+    const publicationPage = current();
+    const beforeIndex = publicationPage.elements.indexOf(item);
+    const afterIndex = destination === "front" ? publicationPage.elements.length - 1
+      : destination === "back" ? 0
+      : destination === "forward" ? Math.min(beforeIndex + 1, publicationPage.elements.length - 1)
+      : Math.max(beforeIndex - 1, 0);
+    if (beforeIndex === afterIndex) return;
+    const focus = historyFocus();
+    publicationPage.elements.splice(beforeIndex, 1);
+    publicationPage.elements.splice(afterIndex, 0, item);
+    recordHistory({ kind: "reorder-item", page: publicationPage, item, beforeIndex, afterIndex, beforeFocus: focus, afterFocus: focus });
+    changed(); renderPage(); renderThumbnails();
   }
   function updateToolbar() {
     const item = selected();
@@ -500,6 +565,7 @@
     $("#text-color").disabled = !item || item.type === "image";
     $("#duplicate-object").disabled = !item;
     $("#delete-object").disabled = !item;
+    updateLayers();
     if (isText) {
       $("#font-family").value = item.font;
       $("#font-size").value = item.size;
@@ -748,6 +814,13 @@
   $("#show-pages").addEventListener("click", () => $(".pages-panel").scrollIntoView({ block: "nearest" }));
   $("#delete-object").addEventListener("click", removeSelected);
   $("#duplicate-object").addEventListener("click", duplicateSelected);
+  for (const [id, destination] of [["#bring-front", "front"], ["#bring-forward", "forward"], ["#send-backward", "backward"], ["#send-back", "back"]]) {
+    $(id).addEventListener("click", () => reorderSelected(destination));
+  }
+  $("#edit-layer").addEventListener("click", () => {
+    const item = selected();
+    if (item && item.type === "text") beginEditing(item, $("#page").querySelector(`[data-id="${item.id}"]`));
+  });
   $("#document-name").addEventListener("input", (event) => {
     const before = doc.name;
     doc.name = event.target.value.slice(0, 120);
