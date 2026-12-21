@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css?v=0.9.1">
-  <script src="release-notes.js?v=0.9.1" defer></script>
-  <script src="app.js?v=0.9.1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.9.2">
+  <script src="release-notes.js?v=0.9.2" defer></script>
+  <script src="app.js?v=0.9.2" defer></script>
   <style id="print-page-size"></style>
 </head>
 <body>
@@ -155,12 +155,19 @@
   </dialog>
   <dialog id="booklet-dialog" aria-labelledby="booklet-title">
     <div class="dialog-header"><div><p class="eyebrow">PRINT A FOLDED PROGRAM</p><h2 id="booklet-title">Booklet preview</h2><p>Pages are reduced to fit two on each side. Blank pages are added only to the printout.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
+    <div id="booklet-trifold-warning" class="print-guidance" hidden><p>These pages have trifold guides. For a trifold, use Print / PDF instead of Booklet so each side stays full size.</p><button class="button button-quiet" id="print-trifold-instead">Print trifold / PDF instead</button></div>
     <div class="booklet-options"><label>Sheet paper size <select id="booklet-paper"><option value="letter">US Letter</option><option value="a4">A4</option></select></label></div>
     <p class="booklet-preview-hint">Preview of each sheet side; scroll for more.</p>
     <div id="booklet-preview" class="booklet-preview" aria-label="Booklet sheet preview" tabindex="0"></div>
     <p class="feedback-note">Choose landscape and the same paper size in your print settings; turn off headers and footers and use 100% scale. For automatic double-sided printing, try “flip on short edge.” Print a test first: printer settings vary.</p>
     <p class="feedback-note">For manual two-sided printing, print the odd-numbered sides first, then reinsert the sheets and print the even-numbered sides. Paper order and which way to reinsert it vary by printer, so test with a single sheet first. Your print dialog must support choosing odd and even pages.</p>
     <div class="overflow-actions"><button class="button button-quiet dialog-cancel">Cancel</button><button class="button button-primary" id="print-booklet">Print booklet / PDF</button></div>
+  </dialog>
+  <dialog id="trifold-print-dialog" aria-labelledby="trifold-print-title">
+    <div class="dialog-header"><div><p class="eyebrow">BEFORE YOU PRINT</p><h2 id="trifold-print-title">Print your trifold</h2><p>Print / PDF keeps each page as a full sheet side.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
+    <p class="feedback-note">In your printer settings, match the paper size and orientation shown in Page setup. For two-sided printing, try “flip on short edge.” Turn off headers and footers and use 100% scale.</p>
+    <p class="feedback-note">Print a test sheet first: duplex and paper settings vary by printer. Fold the left outside panel inward, then fold the front cover over it.</p>
+    <div class="overflow-actions"><button class="button button-quiet dialog-cancel">Back to editing</button><button class="button button-primary" id="continue-trifold-print">Continue to Print / PDF</button></div>
   </dialog>
   <dialog id="page-setup-dialog" aria-labelledby="page-setup-title">
     <div class="dialog-header"><div><p class="eyebrow">YOUR DOCUMENT</p><h2 id="page-setup-title">Page setup</h2><p>Choose the size and orientation for every page.</p></div><button class="close-dialog" aria-label="Close">×</button></div>

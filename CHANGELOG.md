@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.2] - 2026-12-20
+
+- When trifold guides are on, Print / PDF now shows a reminder about double-sided printing and testing a sheet. Booklet also offers a way to switch to trifold printing.
+
 ## [0.9.1] - 2026-12-20
 
 - When you add a text box, start typing to replace the instructional text automatically.
