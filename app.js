@@ -8,7 +8,7 @@
   const DEFAULT_SETUP = { size: "letter", orientation: "portrait" };
   const ELEMENT_BOUND = PAGE_SIZES.a4.height * 2;
   const STORAGE_KEY = "openpublisher.document.v1";
-  const PROJECT_FILE_LIMIT = 50 * 1024 * 1024;
+  const LARGE_PROJECT_SIZE = 50 * 1024 * 1024;
   const CLIPBOARD_PREFIX = "OpenPublisher objects v1:\n";
   const CLIPBOARD_LIMIT = 50 * 1024 * 1024;
   const HISTORY_LIMIT = 50;
@@ -269,10 +269,6 @@
   }
   function selectionItems() {
     return current().elements.filter(item => selectedIds.has(item.id));
-  }
-  function projectFitsFileLimit() {
-    try { return new Blob([JSON.stringify({ version: 1, ...doc }, null, 2)]).size <= PROJECT_FILE_LIMIT; }
-    catch { return false; }
   }
   function pageDimensions(setup = doc.pageSetup || DEFAULT_SETUP) {
     const size = PAGE_SIZES[setup.size];
@@ -799,12 +795,6 @@
       index: publicationPage.elements.length + index
     }));
     publicationPage.elements.push(...entries.map(entry => entry.item));
-    if (!projectFitsFileLimit()) {
-      publicationPage.elements.splice(publicationPage.elements.length - entries.length, entries.length);
-      renderPage();
-      notify("These copies would make the project too large to reopen.");
-      return;
-    }
     setSelection(entries.map(entry => entry.item.id));
     recordHistory({ kind: "add-items", page: publicationPage, entries, beforeFocus, afterFocus: historyFocus() });
     changed(); renderPage(); renderThumbnails();
@@ -843,12 +833,6 @@
       index: publicationPage.elements.length + index
     }));
     publicationPage.elements.push(...entries.map(entry => entry.item));
-    if (!projectFitsFileLimit()) {
-      publicationPage.elements.splice(publicationPage.elements.length - entries.length, entries.length);
-      renderPage();
-      notify("These objects would make the project too large to reopen.");
-      return;
-    }
     setSelection(entries.map(entry => entry.item.id));
     recordHistory({ kind: "add-items", page: publicationPage, entries, beforeFocus, afterFocus: historyFocus() });
     localClipboard = value;
@@ -1282,6 +1266,7 @@
   $("#save-project").addEventListener("click", () => {
     endEditing(); renderPage(); saveLocal();
     const blob = new Blob([JSON.stringify({ version: 1, ...doc }, null, 2)], { type: "application/json" });
+    if (blob.size > LARGE_PROJECT_SIZE && !confirm("This is a large project. It may take longer to open and may not fit in browser storage. Keep the downloaded file as a backup. Download it now?")) return;
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url; link.download = `${(doc.name.trim() || "publication").replace(/[<>:"/\\|?*\x00-\x1f]/g, "-")}.openpublisher`;
@@ -1293,14 +1278,15 @@
     const file = event.target.files[0];
     event.target.value = "";
     if (!file) return;
-    if (file.size > PROJECT_FILE_LIMIT) { notify("This project is too large to open."); return; }
+    if (file.size > LARGE_PROJECT_SIZE && !confirm("This is a large project. Opening it may take longer and it may not fit in browser storage. Continue?")) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const loaded = validateDocument(JSON.parse(reader.result));
         if (!confirm("Open this project? This replaces the current document. Save it first if you'd like to keep it.")) return;
         doc = loaded; currentPage = 0; setSelection([]); editingId = null; savedRange = null; protectStoredDocument = false; resetHistory();
-        saveLocal(); render(); notify("Project opened.");
+        saveLocal(); render();
+        notify(storageAvailable ? "Project opened." : "Project opened, but not saved in this browser. Download a backup.");
       } catch { notify("Could not open this project file."); }
     };
     reader.onerror = () => notify("Could not read this project file.");

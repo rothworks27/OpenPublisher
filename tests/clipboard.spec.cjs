@@ -158,27 +158,3 @@ test("a delayed clipboard write cannot cut a different page or changed selection
   await page.getByRole("button", { name: "Go to page 1" }).click();
   await expect(page.locator("#page > .element")).toHaveCount(3);
 });
-
-test("pasting cannot create a backup that exceeds the reopen limit", async ({ page }) => {
-  await openProject(page);
-  await mockClipboard(page);
-  await page.getByRole("button", { name: "Select all", exact: true }).click();
-  await page.getByRole("button", { name: "Copy", exact: true }).click();
-  await expect.poll(() => page.evaluate(() => window.testClipboard.length)).toBeGreaterThan(0);
-  await page.getByRole("button", { name: "Go to page 2" }).click();
-  await page.evaluate(() => {
-    const OriginalBlob = window.Blob;
-    window.Blob = class extends OriginalBlob {
-      get size() { return 50 * 1024 * 1024 + 1; }
-    };
-  });
-  await page.getByRole("button", { name: "Paste", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "too large to reopen" })).toBeVisible();
-  await expect(page.locator("#page > .element")).toHaveCount(0);
-  await page.getByRole("button", { name: "Go to page 1" }).click();
-  await expect(page.locator("#page > .element")).toHaveCount(3);
-  await page.getByRole("button", { name: "Select all", exact: true }).click();
-  await page.getByRole("button", { name: "Duplicate selected objects" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "too large to reopen" })).toBeVisible();
-  await expect(page.locator("#page > .element")).toHaveCount(3);
-});

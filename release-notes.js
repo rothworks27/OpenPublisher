@@ -1,6 +1,13 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.11.1",
+    "date": "2026-12-20",
+    "changes": [
+      "Large project files can now be reopened instead of being rejected solely because of their size. You'll see a reminder that they may be slow or may not fit in browser storage."
+    ]
+  },
+  {
     "version": "0.11.0",
     "date": "2026-12-20",
     "changes": [
