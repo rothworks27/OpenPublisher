@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.1] - 2026-12-20
+
+- When you add a text box, start typing to replace the instructional text automatically.
+
 ## [0.9.0] - 2026-12-20
 
 - Select a shape and choose Shape style to use a solid fill, two-color gradient, or no fill, and add an adjustable shadow. A preview shows the result before you apply it.

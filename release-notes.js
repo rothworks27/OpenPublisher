@@ -1,6 +1,13 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.9.1",
+    "date": "2026-12-20",
+    "changes": [
+      "When you add a text box, start typing to replace the instructional text automatically."
+    ]
+  },
+  {
     "version": "0.9.0",
     "date": "2026-12-20",
     "changes": [

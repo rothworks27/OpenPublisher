@@ -21,6 +21,33 @@ async function openProject(page, pages) {
   await expect(page.locator("#document-name")).toHaveValue("History test");
 }
 
+test("typing in a new text box replaces its instructions and survives undo and reopening", async ({ page }) => {
+  await page.goto("/");
+  await openProject(page, [[]]);
+  await page.locator("#add-text").click();
+  await page.keyboard.type("A new scene");
+  await expect(page.locator("#page .editing .element-text")).toHaveText("A new scene");
+
+  await page.keyboard.press("Control+z");
+  await expect(page.locator("#page .editing .element-text")).toHaveText("Double-click to edit text");
+  await page.keyboard.press("Control+y");
+  await expect(page.locator("#page .editing .element-text")).toHaveText("A new scene");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const download = await downloadPromise;
+  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await page.reload();
+  await expect(page.locator("#page .element-text")).toHaveText("A new scene");
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#project-input").setInputFiles(await download.path());
+  await expect(page.locator("#page .element-text")).toHaveText("A new scene");
+
+  await page.locator("#page .element-text").dblclick();
+  await page.keyboard.type(" again");
+  await expect(page.locator("#page .editing .element-text")).toHaveText("A new scene again");
+});
+
 test("typing can be undone and redone while editing, and a new edit clears redo", async ({ page }) => {
   await page.goto("/");
   await openProject(page, [[]]);
