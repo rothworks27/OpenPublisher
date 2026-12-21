@@ -11,6 +11,7 @@ Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sam
 - Use the left-hand tools to add text, images, shapes, and pages.
 - Use **Objects on this page** beneath the page list to select overlapping objects and change their front-to-back order. Select a covered text box and choose **Edit text** to edit it without changing its order.
 - To work with several objects, Shift-click them on the page, or turn on **Select multiple** and choose them in the object list. Use **Select all** or **Clear** as needed. Drag a selected object to move the selection together, or use Duplicate or Delete. Select one object to resize or format it.
+- Use **Copy**, **Cut**, and **Paste** in the object list, or Ctrl/Cmd+C, X, and V, to reuse selected objects on this page or another. Text editing keeps its usual clipboard behavior. The system clipboard may be shared or synced by your device. If access is denied, Copy and Paste can use a temporary in-app copy; Cut leaves the originals in place.
 - Select a shape and choose **Shape style** for solid, gradient, or transparent fills and adjustable shadows. The preview shows the effect before you apply it.
 - Choose **Page setup** above the page for US Letter or A4, in portrait or landscape. Changing the page size keeps objects in place and warns if they extend beyond the page.
 - For a folded handout, choose **Start with a template → Trifold program**. Page 1 is the outside (fold-in flap, back, front cover); page 2 is the inside. Fold guides can also be enabled in Page setup and do not print.

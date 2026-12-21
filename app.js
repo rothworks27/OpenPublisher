@@ -8,6 +8,9 @@
   const DEFAULT_SETUP = { size: "letter", orientation: "portrait" };
   const ELEMENT_BOUND = PAGE_SIZES.a4.height * 2;
   const STORAGE_KEY = "openpublisher.document.v1";
+  const PROJECT_FILE_LIMIT = 50 * 1024 * 1024;
+  const CLIPBOARD_PREFIX = "OpenPublisher objects v1:\n";
+  const CLIPBOARD_LIMIT = 50 * 1024 * 1024;
   const HISTORY_LIMIT = 50;
   const HISTORY_BYTES = 32 * 1024 * 1024;
   const $ = (selector) => document.querySelector(selector);
@@ -102,6 +105,7 @@
   let coalescing = null;
   let applyingFormat = false;
   let pendingPrint = null;
+  let localClipboard = null;
 
   function notify(message) {
     const toast = $("#toast");
@@ -265,6 +269,10 @@
   }
   function selectionItems() {
     return current().elements.filter(item => selectedIds.has(item.id));
+  }
+  function projectFitsFileLimit() {
+    try { return new Blob([JSON.stringify({ version: 1, ...doc }, null, 2)]).size <= PROJECT_FILE_LIMIT; }
+    catch { return false; }
   }
   function pageDimensions(setup = doc.pageSetup || DEFAULT_SETUP) {
     const size = PAGE_SIZES[setup.size];
@@ -641,6 +649,7 @@
     $("#multi-select-mode").setAttribute("aria-pressed", String(multiSelectMode));
     $("#select-all-objects").disabled = items.length === 0;
     $("#clear-object-selection").disabled = selectedIds.size === 0;
+    $("#copy-objects").disabled = $("#cut-objects").disabled = selectedIds.size === 0;
     $("#bring-front").disabled = $("#bring-forward").disabled = index < 0 || index === items.length - 1;
     $("#send-backward").disabled = $("#send-back").disabled = index <= 0;
     $("#edit-layer").disabled = index < 0 || items[index].type !== "text";
@@ -790,10 +799,140 @@
       index: publicationPage.elements.length + index
     }));
     publicationPage.elements.push(...entries.map(entry => entry.item));
+    if (!projectFitsFileLimit()) {
+      publicationPage.elements.splice(publicationPage.elements.length - entries.length, entries.length);
+      renderPage();
+      notify("These copies would make the project too large to reopen.");
+      return;
+    }
     setSelection(entries.map(entry => entry.item.id));
     recordHistory({ kind: "add-items", page: publicationPage, entries, beforeFocus, afterFocus: historyFocus() });
     changed(); renderPage(); renderThumbnails();
   }
+
+  function clipboardText(items) {
+    const value = CLIPBOARD_PREFIX + JSON.stringify({ version: 1, elements: items });
+    if (value.length > CLIPBOARD_LIMIT) throw new Error("Clipboard content is too large.");
+    return value;
+  }
+  function readClipboardItems(value) {
+    if (typeof value !== "string" || !value.startsWith(CLIPBOARD_PREFIX) || value.length > CLIPBOARD_LIMIT) return null;
+    try {
+      const input = JSON.parse(value.slice(CLIPBOARD_PREFIX.length));
+      if (input.version !== 1 || !Array.isArray(input.elements) || !input.elements.length) return null;
+      return validateDocument({ name: "Clipboard", pages: [{ elements: input.elements }] }).pages[0].elements;
+    } catch {
+      return null;
+    }
+  }
+  function pasteObjects(value, local = false) {
+    const items = readClipboardItems(value);
+    if (!items) { notify("The clipboard does not contain OpenPublisher objects."); return; }
+    if (current().elements.length + items.length > 500) {
+      notify("A page can have at most 500 objects.");
+      return;
+    }
+    endEditing();
+    const publicationPage = current();
+    const beforeFocus = historyFocus();
+    const { width, height } = pageDimensions();
+    const dx = Math.max(0, Math.min(20, ...items.map(item => width - 20 - item.x)));
+    const dy = Math.max(0, Math.min(20, ...items.map(item => height - 20 - item.y)));
+    const entries = items.map((item, index) => ({
+      item: { ...item, x: item.x + dx, y: item.y + dy },
+      index: publicationPage.elements.length + index
+    }));
+    publicationPage.elements.push(...entries.map(entry => entry.item));
+    if (!projectFitsFileLimit()) {
+      publicationPage.elements.splice(publicationPage.elements.length - entries.length, entries.length);
+      renderPage();
+      notify("These objects would make the project too large to reopen.");
+      return;
+    }
+    setSelection(entries.map(entry => entry.item.id));
+    recordHistory({ kind: "add-items", page: publicationPage, entries, beforeFocus, afterFocus: historyFocus() });
+    localClipboard = value;
+    changed(); renderPage(); renderThumbnails();
+    notify(local ? "Pasted the in-app copy; system clipboard access is unavailable." : "Objects pasted.");
+  }
+  function clipboardTargetIsNative(event) {
+    return Boolean(document.querySelector("dialog[open]") ||
+      (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable=true]")));
+  }
+  async function copyObjects(cut) {
+    if (!selectedIds.size) return;
+    endEditing(); renderPage();
+    const publicationPage = current();
+    let value;
+    try { value = clipboardText(selectionItems()); }
+    catch { notify("These objects are too large to copy."); return; }
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(value);
+    } catch {
+      if (!cut) {
+        localClipboard = value;
+        notify("Copied inside OpenPublisher; system clipboard access is unavailable.");
+      } else notify("Could not access the system clipboard. Nothing was cut.");
+      return;
+    }
+    localClipboard = value;
+    if (cut) {
+      let unchanged = false;
+      try { unchanged = current() === publicationPage && clipboardText(selectionItems()) === value; } catch {}
+      if (!unchanged) {
+        notify("Objects changed while copying. Nothing was cut.");
+        return;
+      }
+      removeSelected();
+      notify("Objects cut.");
+    } else notify("Objects copied.");
+  }
+  async function pasteFromClipboard() {
+    const publicationPage = current();
+    let value;
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error("Clipboard unavailable");
+      value = await navigator.clipboard.readText();
+    } catch {
+      if (current() !== publicationPage) { notify("The page changed. Nothing was pasted."); return; }
+      if (localClipboard) pasteObjects(localClipboard, true);
+      else notify("System clipboard access is unavailable. Copy objects in this tab first.");
+      return;
+    }
+    if (current() !== publicationPage) { notify("The page changed. Nothing was pasted."); return; }
+    pasteObjects(value);
+  }
+  for (const [type, cut] of [["copy", false], ["cut", true]]) {
+    document.addEventListener(type, event => {
+      if (clipboardTargetIsNative(event) || !selectedIds.size) return;
+      let value;
+      try { value = clipboardText(selectionItems()); }
+      catch { event.preventDefault(); notify("These objects are too large to copy."); return; }
+      try {
+        if (!event.clipboardData) throw new Error("Clipboard unavailable");
+        event.clipboardData.setData("text/plain", value);
+        event.preventDefault();
+        localClipboard = value;
+        if (cut) removeSelected();
+        notify(cut ? "Objects cut." : "Objects copied.");
+      } catch {
+        event.preventDefault();
+        if (!cut) {
+          localClipboard = value;
+          notify("Copied inside OpenPublisher; system clipboard access is unavailable.");
+        } else notify("Could not access the system clipboard. Nothing was cut.");
+      }
+    });
+  }
+  document.addEventListener("paste", event => {
+    if (clipboardTargetIsNative(event)) return;
+    event.preventDefault();
+    if (event.clipboardData && event.clipboardData.types.length) {
+      pasteObjects(event.clipboardData.getData("text/plain"));
+    } else if (localClipboard) pasteObjects(localClipboard, true);
+    else notify("System clipboard access is unavailable. Copy objects in this tab first.");
+  });
 
   $("#page").addEventListener("pointerdown", (event) => {
     const el = event.target.closest(".element");
@@ -1028,6 +1167,9 @@
   $("#show-pages").addEventListener("click", () => $(".pages-panel").scrollIntoView({ block: "nearest" }));
   $("#delete-object").addEventListener("click", removeSelected);
   $("#duplicate-object").addEventListener("click", duplicateSelected);
+  $("#copy-objects").addEventListener("click", () => copyObjects(false));
+  $("#cut-objects").addEventListener("click", () => copyObjects(true));
+  $("#paste-objects").addEventListener("click", pasteFromClipboard);
   $("#multi-select-mode").addEventListener("click", () => {
     multiSelectMode = !multiSelectMode;
     updateLayers();
@@ -1151,7 +1293,7 @@
     const file = event.target.files[0];
     event.target.value = "";
     if (!file) return;
-    if (file.size > 50 * 1024 * 1024) { notify("This project is too large to open."); return; }
+    if (file.size > PROJECT_FILE_LIMIT) { notify("This project is too large to open."); return; }
     const reader = new FileReader();
     reader.onload = () => {
       try {

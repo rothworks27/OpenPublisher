@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.11.0] - 2026-12-20
+
+- Copy, cut, and paste selected objects, including between pages. Their text, images, styles, and arrangement are kept, and you can undo cuts and pastes.
+- If system clipboard access is unavailable, Copy and Paste can use a temporary in-app copy. Cut leaves the originals in place when clipboard access fails.
+
 ## [0.10.0] - 2026-12-20
 
 - Select several objects with Shift-click, or use Select multiple in the object list. Move, duplicate, or delete them together; each action can be undone.

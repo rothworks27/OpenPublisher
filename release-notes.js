@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.11.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Copy, cut, and paste selected objects, including between pages. Their text, images, styles, and arrangement are kept, and you can undo cuts and pastes.",
+      "If system clipboard access is unavailable, Copy and Paste can use a temporary in-app copy. Cut leaves the originals in place when clipboard access fails."
+    ]
+  },
+  {
     "version": "0.10.0",
     "date": "2026-12-20",
     "changes": [
