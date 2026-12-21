@@ -33,6 +33,11 @@ test("the app also opens directly from a local file", async ({ page }) => {
   await expect(page.locator("#release-notice")).toContainText(currentVersion);
   await page.getByRole("button", { name: "See what's new" }).click();
   await expect(page.locator("#release-dialog")).toContainText(`Version ${currentVersion}`);
+  await page.locator("#release-dialog .close-dialog").click();
+  await page.getByRole("button", { name: /Page setup/ }).click();
+  await page.locator("#paper-size").selectOption("a4");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(page.locator("#page-setup-label")).toHaveText("A4 · portrait");
 });
 
 test("editing, moving and adding pages survive a browser reload", async ({ page }) => {
@@ -68,6 +73,7 @@ test("editing, moving and adding pages survive a browser reload", async ({ page 
 test("a version 1 project with text, shapes and images can be saved and reopened", async ({ page }) => {
   await page.goto("/");
   await openFixture(page);
+  await expect(page.locator("#page-setup-label")).toHaveText("US Letter · portrait");
   await expect(page.locator("#page .element-text b")).toHaveText("Welcome to our gathering");
   await expect(page.locator("#page img")).toHaveCount(1);
   await expect.poll(() => page.locator("#page img").evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
