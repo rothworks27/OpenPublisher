@@ -10,6 +10,7 @@ Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sam
 - Use the left-hand tools to add text, images, shapes, and pages.
 - Your current document is saved in browser storage when available. Use **Save** to download an `.openpublisher` backup; **Open** restores one.
 - Use **Print / PDF** to print or to save a PDF from the browser's print dialog. Disable browser headers and footers for best results.
+- If text does not fit inside a text box, a warning appears on the box and before printing. Resize the box or edit the text so it fits.
 - Use **Feedback** to suggest a feature or report a problem on GitHub. Submitting requires a free GitHub account. Issues are public; do not include private documents or information.
 - An update notice appears when you open a new version. Select **What's new** on the left at any time to read the release history.
 

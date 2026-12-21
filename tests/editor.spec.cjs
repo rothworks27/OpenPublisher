@@ -4,6 +4,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { spawnSync } = require("node:child_process");
+const currentVersion = require("../package.json").version;
 
 const fixture = path.join(__dirname, "fixtures", "version-1.openpublisher");
 const formattedFixture = path.join(__dirname, "fixtures", "version-1-formatted.openpublisher");
@@ -29,9 +30,9 @@ test("the app also opens directly from a local file", async ({ page }) => {
   await page.goto(file);
   await expect(page.getByRole("heading", { name: "Made for your moments." })).toBeVisible();
   await expect(page.locator("#page")).toContainText("Sunday");
-  await expect(page.locator("#release-notice")).toContainText("0.2.0");
+  await expect(page.locator("#release-notice")).toContainText(currentVersion);
   await page.getByRole("button", { name: "See what's new" }).click();
-  await expect(page.locator("#release-dialog")).toContainText("Version 0.2.0");
+  await expect(page.locator("#release-dialog")).toContainText(`Version ${currentVersion}`);
 });
 
 test("editing, moving and adding pages survive a browser reload", async ({ page }) => {
@@ -199,11 +200,11 @@ test("a new release is announced once and its history remains available", async 
   await page.goto("/");
   await openFixture(page);
   const savedDocument = await page.evaluate(key => localStorage.getItem(key), storageKey);
-  await expect(page.locator("#release-notice")).toContainText("0.2.0");
+  await expect(page.locator("#release-notice")).toContainText(currentVersion);
   await page.getByRole("button", { name: "See what's new" }).click();
   const dialog = page.locator("#release-dialog");
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("Version 0.2.0");
+  await expect(dialog).toContainText(`Version ${currentVersion}`);
   await expect(dialog).toContainText("Version 0.1.0");
   await expect(dialog).toContainText("Your documents stay on your device");
   await dialog.getByRole("button", { name: "Close" }).click();

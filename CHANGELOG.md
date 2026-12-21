@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.0] - 2026-12-20
+
+- Text boxes now show a warning when some text doesn't fit. Before printing or saving a PDF, you can find the affected boxes and fix them, or choose to print anyway.
+
 ## [0.2.0] - 2026-12-20
 
 - New update notices let you know when the app has changed. Choose "What's new" to read the details whenever you like.

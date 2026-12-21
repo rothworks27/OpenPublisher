@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css?v=0.2.0">
-  <script src="release-notes.js?v=0.2.0" defer></script>
-  <script src="app.js?v=0.2.0" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.3.0">
+  <script src="release-notes.js?v=0.3.0" defer></script>
+  <script src="app.js?v=0.3.0" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg">
@@ -124,6 +124,11 @@
   <dialog id="help-dialog">
     <div class="dialog-header"><div><p class="eyebrow">GOOD TO KNOW</p><h2>A little help</h2></div><button class="close-dialog" aria-label="Close">×</button></div>
     <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Use the color control to change a shape's fill.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers in print settings.</p><p><strong>Shortcuts.</strong> Delete removes a selected element; Ctrl/Cmd + D duplicates it. Click outside an element to deselect.</p></div>
+  </dialog>
+  <dialog id="overflow-dialog" aria-labelledby="overflow-dialog-title" aria-describedby="overflow-dialog-description">
+    <div class="dialog-header"><div><p class="eyebrow">BEFORE YOU PRINT</p><h2 id="overflow-dialog-title">Some text doesn't fit</h2><p id="overflow-dialog-description">The text boxes below contain hidden text that won't appear on paper or in your PDF. Select one to find it, then make the box larger or edit the text.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
+    <div id="overflow-list" class="overflow-list" aria-label="Text boxes with hidden text"></div>
+    <div class="overflow-actions"><button class="button button-quiet" id="overflow-back">Back to editing</button><button class="button button-primary" id="overflow-print-anyway">Print anyway</button></div>
   </dialog>
   <dialog id="feedback-dialog">
     <div class="dialog-header"><div><p class="eyebrow">HELP SHAPE OPENPUBLISHER</p><h2>Share your feedback</h2><p>Have an idea or found something that isn't working? We'd love to hear it.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
