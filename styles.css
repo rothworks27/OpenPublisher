@@ -41,7 +41,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .icon-button{width:28px;height:28px;border:1px solid #e5ebe4;border-radius:6px;background:#fff;color:#6b8170;display:grid;place-items:center}
 .icon-button:hover{background:#eef4ee}
 .icon-button svg{width:15px;height:15px}
-.page-list{padding:0 17px;overflow:auto}
+.page-list{padding:0 17px;overflow:auto;flex-shrink:0;max-height:260px}
 .page-item{display:flex;gap:11px;align-items:flex-start;padding:11px 9px;border-radius:7px;cursor:pointer;border:1px solid transparent}
 .page-item:hover{background:#f2f6f1}
 .page-item.selected{background:#edf4ed;border-color:#e0ede1}
@@ -57,6 +57,10 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .layers-panel{margin:22px 17px 0;padding-top:16px;border-top:1px solid #e5ebe4}
 .layers-panel h3{margin:0;color:#526b59;font-size:11px}
 .layers-panel p{margin:5px 0 9px;color:#89998d;font-size:10px}
+.selection-controls{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.selection-controls button{border:1px solid #e5ebe4;border-radius:5px;background:#fff;color:#617969;padding:5px;font-size:10px}
+.selection-controls button[aria-pressed=true]{border-color:#90b398;background:#edf4ed}
+.selection-controls button:disabled{opacity:.45;cursor:default}
 .layer-list{display:flex;flex-direction:column;gap:4px;max-height:182px;overflow:auto}
 .layer-item{flex-shrink:0;border:1px solid #e5ebe4;border-radius:5px;background:#fff;color:#526b59;text-align:left;padding:7px;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .layer-item[aria-pressed=true]{border-color:#90b398;background:#edf4ed}
