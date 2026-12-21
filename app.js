@@ -70,6 +70,7 @@
   let redoStack = [];
   let coalescing = null;
   let applyingFormat = false;
+  let pendingPrint = null;
 
   function notify(message) {
     const toast = $("#toast");
@@ -931,21 +932,97 @@
     reader.onerror = () => notify("Could not read this project file.");
     reader.readAsText(file);
   });
-  function printDocument() {
-    const output = $("#print-pages");
-    output.replaceChildren(...doc.pages.map((p) => {
-      const sheet = document.createElement("div");
-      sheet.className = "print-page";
-      sheet.append(...p.elements.map((item) => elementNode(item)));
-      return sheet;
+  function bookletSides() {
+    const count = doc.pages.length;
+    const padded = Math.ceil(count / 4) * 4;
+    const sides = [];
+    for (let sheet = 0; sheet < padded / 4; sheet++) {
+      sides.push([padded - 1 - sheet * 2, sheet * 2], [sheet * 2 + 1, padded - 2 - sheet * 2]);
+    }
+    return sides.map(pair => pair.map(index => index < count ? index : null));
+  }
+  function fillBookletSlot(slot, pageIndex, slotWidth, slotHeight, className) {
+    if (pageIndex === null) return;
+    const source = pageDimensions();
+    const scale = Math.min(slotWidth / source.width, slotHeight / source.height);
+    const content = document.createElement("div");
+    content.className = className;
+    Object.assign(content.style, {
+      width: `${source.width}px`, height: `${source.height}px`,
+      left: `${(slotWidth - source.width * scale) / 2}px`,
+      top: `${(slotHeight - source.height * scale) / 2}px`,
+      transform: `scale(${scale})`
+    });
+    content.append(...doc.pages[pageIndex].elements.map(item => elementNode(item)));
+    slot.append(content);
+  }
+  function renderBookletPreview() {
+    const output = $("#booklet-preview");
+    const paper = pageDimensions({ size: $("#booklet-paper").value, orientation: "landscape" });
+    const width = 220, height = width * paper.height / paper.width;
+    output.replaceChildren(...bookletSides().map((pair, index) => {
+      const side = document.createElement("section");
+      side.className = "booklet-side";
+      const heading = document.createElement("h3");
+      heading.textContent = `Sheet ${Math.floor(index / 2) + 1} — ${index % 2 ? "back" : "front"}`;
+      const visual = document.createElement("div");
+      visual.className = "booklet-side-visual";
+      visual.style.width = `${width}px`;
+      visual.style.height = `${height}px`;
+      const labels = document.createElement("div");
+      labels.className = "booklet-side-labels";
+      pair.forEach(pageIndex => {
+        const slot = document.createElement("div");
+        slot.className = "booklet-preview-slot";
+        fillBookletSlot(slot, pageIndex, width / 2, height, "booklet-preview-content");
+        visual.append(slot);
+        const label = document.createElement("span");
+        label.className = "booklet-preview-slot-label";
+        label.textContent = pageIndex === null ? "Blank" : `Page ${pageIndex + 1}`;
+        labels.append(label);
+      });
+      side.append(heading, visual, labels);
+      return side;
     }));
+  }
+  function printDocument(bookletSize = null) {
+    const output = $("#print-pages");
+    if (bookletSize) {
+      const paper = pageDimensions({ size: bookletSize, orientation: "landscape" });
+      $("#print-page-size").textContent = `@page { size: ${paper.printWidth} ${paper.printHeight}; margin: 0; }`;
+      output.replaceChildren(...bookletSides().map(pair => {
+        const sheet = document.createElement("div");
+        sheet.className = "print-page";
+        sheet.style.width = `${paper.width}px`;
+        sheet.style.height = `${paper.height}px`;
+        pair.forEach((pageIndex, index) => {
+          const slot = document.createElement("div");
+          slot.className = "booklet-slot";
+          slot.style.left = `${index * 50}%`;
+          if (pageIndex !== null) slot.dataset.page = String(pageIndex + 1);
+          fillBookletSlot(slot, pageIndex, paper.width / 2, paper.height, "booklet-content");
+          sheet.append(slot);
+        });
+        return sheet;
+      }));
+    } else {
+      const paper = pageDimensions();
+      $("#print-page-size").textContent = `@page { size: ${paper.printWidth} ${paper.printHeight}; margin: 0; }`;
+      output.replaceChildren(...doc.pages.map((p) => {
+        const sheet = document.createElement("div");
+        sheet.className = "print-page";
+        sheet.append(...p.elements.map((item) => elementNode(item)));
+        return sheet;
+      }));
+    }
     window.print();
   }
-  $("#print-project").addEventListener("click", () => {
+  function preparePrint(bookletSize = null) {
+    pendingPrint = bookletSize;
     endEditing(); renderPage(); saveLocal();
     const overflowing = findOverflowingText();
     if (!overflowing.length) {
-      printDocument();
+      printDocument(pendingPrint);
       return;
     }
     const list = $("#overflow-list");
@@ -966,16 +1043,29 @@
       return button;
     }));
     $("#overflow-dialog").showModal();
+  }
+  $("#print-project").addEventListener("click", () => preparePrint());
+  $("#show-booklet").addEventListener("click", () => {
+    endEditing(); renderPage();
+    $("#booklet-paper").value = (doc.pageSetup || DEFAULT_SETUP).size;
+    renderBookletPreview();
+    $("#booklet-dialog").showModal();
+  });
+  $("#booklet-paper").addEventListener("change", renderBookletPreview);
+  $("#print-booklet").addEventListener("click", () => {
+    const size = $("#booklet-paper").value;
+    $("#booklet-dialog").close();
+    preparePrint(size);
   });
   $("#overflow-back").addEventListener("click", () => $("#overflow-dialog").close());
   $("#overflow-print-anyway").addEventListener("click", () => {
     $("#overflow-dialog").close();
-    printDocument();
+    printDocument(pendingPrint);
   });
   $("#choose-template").addEventListener("click", () => $("#template-dialog").showModal());
   $("#show-help").addEventListener("click", () => $("#help-dialog").showModal());
   $("#show-feedback").addEventListener("click", () => $("#feedback-dialog").showModal());
-  document.querySelectorAll(".close-dialog").forEach((button) => button.addEventListener("click", () => button.closest("dialog").close()));
+  document.querySelectorAll(".close-dialog, .dialog-cancel").forEach((button) => button.addEventListener("click", () => button.closest("dialog").close()));
   document.querySelectorAll("[data-template]").forEach((button) => button.addEventListener("click", () => {
     if (!confirm("Start a new document? This replaces the current document. Save it first if you'd like to keep it.")) return;
     doc = makeDocument(button.dataset.template); currentPage = 0; selectedId = editingId = null; savedRange = null; protectStoredDocument = false; resetHistory();
