@@ -104,8 +104,16 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .page-meta{display:flex;justify-content:space-between;color:#a0ada1;font-size:9px;letter-spacing:1.2px;font-weight:700;margin:0 auto 10px;width:min(100%,816px)}
 .page-setup-link{border:0;background:transparent;color:#66856d;font:inherit;letter-spacing:inherit;text-transform:uppercase;padding:0;text-align:right}
 .page-setup-link:hover{text-decoration:underline}
+.trifold-info{margin:0 auto 10px;width:min(100%,816px);color:#68836e;font-size:11px;line-height:1.4}
+.trifold-info[hidden]{display:none}
 .page-wrap{position:relative;margin:0 auto;background:#fff;box-shadow:0 5px 25px #344a3521}
 .page{width:var(--page-width,816px);height:var(--page-height,1056px);position:absolute;left:0;top:0;transform-origin:top left;background:#fff;overflow:hidden}
+.trifold-guides{position:absolute;inset:0;z-index:2;pointer-events:none}
+.trifold-guides span{position:absolute;top:0;bottom:0;border-left:2px dashed #7ca28b}
+.trifold-guides span:first-child{left:calc(33.333333% - 4px)}
+.trifold-guides span:last-child{left:calc(66.666667% - 2px)}
+.trifold-guides.inside span:first-child{left:calc(33.333333% + 2px)}
+.trifold-guides.inside span:last-child{left:calc(66.666667% + 4px)}
 .element{position:absolute;box-sizing:border-box}
 .element.selected{outline:1.5px solid #608d6c;outline-offset:2px}
 .element.selected:before{content:"";position:absolute;left:0;right:0;top:-9px;height:9px;cursor:move;z-index:3}
@@ -129,7 +137,7 @@ dialog::backdrop{background:#1d3024a6}
 .dialog-header h2{font-family:"DM Serif Display",Georgia,serif;font-size:27px;font-weight:400;margin:0 0 6px}
 .dialog-header p:not(.eyebrow){font-size:12px;color:#829187;margin:0}
 .close-dialog{border:0;background:#f3f5f1;border-radius:50%;width:30px;height:30px;font-size:21px;color:#829187}
-.template-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:25px 0 16px}
+.template-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin:25px 0 16px}
 .template-card{text-align:left;background:#fff;border:1px solid #e8eee7;border-radius:8px;padding:10px;color:#3f5745}
 .template-card:hover{border-color:#90b398;background:#f9fcf8}
 .template-card>strong,.template-card>small{display:block;padding:0 3px}
@@ -141,6 +149,8 @@ dialog::backdrop{background:#1d3024a6}
 .template-preview small{font-size:6px;letter-spacing:1px}
 .blank-preview span{font-size:28px;color:#a9bbae;font-weight:300}
 .program-preview{background:#f0f3e8}
+.trifold-preview{background:linear-gradient(90deg,#f0f3e8 32%,#d1ddcf 32%,#d1ddcf 33%,#f0f3e8 33%,#f0f3e8 66%,#d1ddcf 66%,#d1ddcf 67%,#f0f3e8 67%)}
+.trifold-preview>span{font-size:7px;letter-spacing:1px}
 .script-preview{background:#efeae1;color:#6a5548}
 .dialog-note{font-size:10px;color:#99a69a;line-height:1.5}
 .help-content{font-size:13px;color:#64776a;line-height:1.7;margin-top:20px}
@@ -148,6 +158,7 @@ dialog::backdrop{background:#1d3024a6}
 .page-setup-fields{display:flex;gap:16px;margin-top:24px}
 .page-setup-fields label{display:flex;flex:1;flex-direction:column;gap:7px;font-size:12px;font-weight:700}
 .page-setup-fields select{border:1px solid #d5e3d5;border-radius:6px;padding:9px;background:#fff;color:#354b3c}
+.page-setup-check{display:flex;align-items:center;gap:7px;margin-top:16px;color:#526b59;font-size:12px}
 .page-setup-warning{color:#9a402d;font-size:12px;line-height:1.5}
 .booklet-options{margin:18px 0 10px;color:#526b59;font-size:12px;font-weight:700}
 .booklet-options select{border:1px solid #d5e3d5;border-radius:6px;padding:7px;background:#fff;color:#354b3c}

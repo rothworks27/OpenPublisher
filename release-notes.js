@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.8.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Start a two-sided Trifold program with six editable panels for a folded service handout. The outside has the fold-in flap, back, and front cover; the second page is the inside.",
+      "Turn trifold fold guides on or off in Page setup. The guides are for editing only and do not appear in print or PDFs. Use Print / PDF for a trifold, and test the printer's double-sided settings before printing copies."
+    ]
+  },
+  {
     "version": "0.7.0",
     "date": "2026-12-20",
     "changes": [

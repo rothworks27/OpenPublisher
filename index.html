@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css?v=0.7.0">
-  <script src="release-notes.js?v=0.7.0" defer></script>
-  <script src="app.js?v=0.7.0" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.8.0">
+  <script src="release-notes.js?v=0.8.0" defer></script>
+  <script src="app.js?v=0.8.0" defer></script>
   <style id="print-page-size"></style>
 </head>
 <body>
@@ -123,6 +123,7 @@
       <div class="canvas-area" id="canvas-area">
         <div class="canvas-heading"><div><span class="canvas-kicker">THE CREATIVE SPACE</span><h1>Made for your moments<span>.</span></h1></div><button class="template-link" id="choose-template"><svg><use href="#i-sparkle"/></svg> Start with a template <svg class="small-chevron"><use href="#i-chevron"/></svg></button></div>
         <div class="page-meta"><span id="page-label">PAGE 1</span><button id="show-page-setup" class="page-setup-link"><span id="page-setup-label">US Letter · portrait</span> · Page setup</button></div>
+        <p id="trifold-info" class="trifold-info" hidden></p>
         <div class="page-wrap" id="page-wrap"><div class="page" id="page" aria-label="Publication page"></div></div>
         <div class="canvas-footer"><span>Made with care, by you <span class="heart">♥</span></span><span>YOUR IDEAS, BEAUTIFULLY ON PAPER</span></div>
       </div>
@@ -147,6 +148,7 @@
       <label>Paper size<select id="paper-size"><option value="letter">US Letter (8.5 × 11 in)</option><option value="a4">A4 (210 × 297 mm)</option></select></label>
       <label>Orientation<select id="paper-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
     </div>
+    <label class="page-setup-check"><input type="checkbox" id="trifold-guides-option"> Show trifold fold guides (not printed)</label>
     <p id="page-setup-warning" class="page-setup-warning" role="status" aria-live="polite"></p>
     <p class="feedback-note">Objects stay in their original positions. Check the paper size and orientation in your printer's settings, too.</p>
     <div class="overflow-actions"><button class="button button-quiet dialog-cancel">Cancel</button><button class="button button-primary" id="apply-page-setup">Apply</button></div>
@@ -156,13 +158,14 @@
     <div class="template-grid">
       <button class="template-card" data-template="blank"><span class="template-preview blank-preview"><span>+</span></span><strong>Blank page</strong><small>Start with a clean slate</small></button>
       <button class="template-card" data-template="program"><span class="template-preview program-preview"><span>✦</span><em>Sunday<br>gathering</em><i></i><small>AN ORDER OF SERVICE</small></span><strong>Gathering program</strong><small>A thoughtful welcome</small></button>
+      <button class="template-card" data-template="trifold"><span class="template-preview trifold-preview"><span>TRIFOLD</span><em>Sunday<br>gathering</em><small>SIX EDITABLE PANELS</small></span><strong>Trifold program</strong><small>Two-sided, six panels</small></button>
       <button class="template-card" data-template="script"><span class="template-preview script-preview"><small>THE STORY BEGINS</small><em>A most<br>mysterious<br>evening</em><i></i><small>A SCRIPT</small></span><strong>Story script</strong><small>Set the scene</small></button>
     </div>
     <p class="dialog-note">Starting a template replaces the current document. Save it first if you'd like to keep it.</p>
   </dialog>
   <dialog id="help-dialog">
     <div class="dialog-header"><div><p class="eyebrow">GOOD TO KNOW</p><h2>A little help</h2></div><button class="close-dialog" aria-label="Close">×</button></div>
-    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Use the color control to change a shape's fill.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers in print settings.</p><p><strong>Shortcuts.</strong> Use Ctrl/Cmd + Z to undo and Ctrl + Y or Ctrl/Cmd + Shift + Z to redo. Undo history is cleared when you reload or open a different document. Delete removes a selected element; Ctrl/Cmd + D duplicates it.</p></div>
+    <div class="help-content"><p><strong>Make it yours.</strong> Add text, images, and shapes using the tools on the left. Select an element and drag it to move it; use the handle in its lower-right corner to resize it. Use the color control to change a shape's fill.</p><p><strong>Edit your words.</strong> Double-click a text box to type. Select text and use the toolbar to format it, or select the box to format all its text. Font size applies to the whole box.</p><p><strong>Keep your work.</strong> Your document is saved in this browser automatically. Use <b>Save</b> to download a project file you can open later or move to another computer. Browser storage can be cleared, so keep a project file as a backup.</p><p><strong>Put it on paper.</strong> Choose Print / PDF to print your pages or save them as a PDF using your browser's print dialog. For best results, turn off headers and footers in print settings.</p><p><strong>Fold a trifold.</strong> Start with the Trifold program template or turn on guides in Page setup. Page 1 is the outside: fold-in flap, back, then front cover. Page 2 is the inside. Use Print / PDF, not Booklet; select landscape and double-sided printing, and try flipping on the short edge. Print a test first because printers differ. Fold the left flap inward, then fold the front over it.</p><p><strong>Shortcuts.</strong> Use Ctrl/Cmd + Z to undo and Ctrl + Y or Ctrl/Cmd + Shift + Z to redo. Undo history is cleared when you reload or open a different document. Delete removes a selected element; Ctrl/Cmd + D duplicates it.</p></div>
   </dialog>
   <dialog id="overflow-dialog" aria-labelledby="overflow-dialog-title" aria-describedby="overflow-dialog-description">
     <div class="dialog-header"><div><p class="eyebrow">BEFORE YOU PRINT</p><h2 id="overflow-dialog-title">Some text doesn't fit</h2><p id="overflow-dialog-description">The text boxes below contain hidden text that won't appear on paper or in your PDF. Select one to find it, then make the box larger or edit the text.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
