@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.2.0">
+  <script src="release-notes.js?v=0.2.0" defer></script>
+  <script src="app.js?v=0.2.0" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg">
@@ -52,6 +53,7 @@
       <button class="rail-button" id="add-image"><svg><use href="#i-image"/></svg><span>Image</span></button>
       <button class="rail-button" id="add-shape"><svg><use href="#i-shape"/></svg><span>Shape</span></button>
       <div class="rail-spacer"></div>
+      <button class="rail-button" id="show-updates"><svg><use href="#i-sparkle"/></svg><span>What's new</span></button>
       <button class="rail-help" id="show-help" aria-label="Help">?</button>
     </aside>
 
@@ -93,6 +95,11 @@
         </div>
         <span class="toolbar-hint" id="selection-hint">Select an element to edit</span>
       </div>
+      <section class="release-notice" id="release-notice" role="status" aria-live="polite" hidden>
+        <div><strong>OpenPublisher has an update <span id="latest-release-version"></span></strong><span>See what's changed before you get started.</span></div>
+        <button class="button button-primary" id="view-release-notice">See what's new</button>
+        <button class="dismiss-notice" id="dismiss-release-notice" aria-label="Dismiss update notice">×</button>
+      </section>
       <div class="canvas-area" id="canvas-area">
         <div class="canvas-heading"><div><span class="canvas-kicker">THE CREATIVE SPACE</span><h1>Made for your moments<span>.</span></h1></div><button class="template-link" id="choose-template"><svg><use href="#i-sparkle"/></svg> Start with a template <svg class="small-chevron"><use href="#i-chevron"/></svg></button></div>
         <div class="page-meta"><span id="page-label">PAGE 1</span><span>US LETTER · PORTRAIT</span></div>
@@ -126,6 +133,11 @@
     </div>
     <p class="feedback-note">Feedback opens on GitHub in a new tab. You'll need to sign in or create a free GitHub account, then submit the issue. <strong>Issues are public</strong>, so please don't include private information or documents.</p>
     <p class="feedback-note">To get app updates, refresh or reopen the website. Your work stays in your browser; keep a downloaded backup, too.</p>
+  </dialog>
+  <dialog id="release-dialog" aria-labelledby="release-dialog-title">
+    <div class="dialog-header"><div><p class="eyebrow">OPENPUBLISHER UPDATES</p><h2 id="release-dialog-title">What's new</h2><p>A friendly guide to what's changed, newest first.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
+    <div id="release-list" class="release-list"></div>
+    <p class="feedback-note">Refresh or reopen the website to get updates. Your projects remain on your device.</p>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="print-pages" aria-hidden="true"></div>

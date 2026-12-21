@@ -11,6 +11,7 @@ Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sam
 - Your current document is saved in browser storage when available. Use **Save** to download an `.openpublisher` backup; **Open** restores one.
 - Use **Print / PDF** to print or to save a PDF from the browser's print dialog. Disable browser headers and footers for best results.
 - Use **Feedback** to suggest a feature or report a problem on GitHub. Submitting requires a free GitHub account. Issues are public; do not include private documents or information.
+- An update notice appears when you open a new version. Select **What's new** on the left at any time to read the release history.
 
 When using the hosted app, refresh or reopen the website to get updates. Keep downloaded backups of your projects.
 
@@ -29,3 +30,9 @@ npm test
 The Playwright tests use a local-only web server, Chromium, and synthetic project data. They cover editing, autosave, project compatibility, invalid files, feedback, and multi-page PDF output; they also check that the app opens directly as a local file. GitHub Actions runs the suite for pull requests and changes to `main`.
 
 Before merging, review the change and check the passing browser tests. For changes affecting layout or printing, also check a representative document and a physical printer; automated PDF checks cannot verify printer-specific behavior. Never commit private documents as test fixtures.
+
+Existing project files must remain usable across updates. Preserve the historical fixtures in `tests/fixtures` unchanged and extend compatibility tests when the project format or supported content changes. Future format changes must include a tested migration or backward-compatible reader, and must not silently discard existing content. Automated fixtures cover representative projects, not every possible document, so test additional real-world scenarios with permission and without committing private files.
+
+## Publishing release notes
+
+For each user-visible release, add a new top entry to `CHANGELOG.md` using `## [version] - YYYY-MM-DD` followed by plain-language `- ` bullet points. Explain changes from the user's perspective, including anything that changes an existing workflow. Then run `npm version <version> --no-git-tag-version` and `npm run releases:build`, and commit the changelog, package files, generated `release-notes.js`, and updated `index.html` together. The test command checks that the version, asset URLs, and generated notes match the changelog. Infrastructure-only changes do not need a new release entry.

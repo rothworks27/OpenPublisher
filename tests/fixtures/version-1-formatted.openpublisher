@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "name": "Sample mystery script",
+  "pages": [
+    {
+      "id": "legacy-cover",
+      "elements": [
+        {
+          "id": "legacy-heading",
+          "type": "text",
+          "x": 85,
+          "y": 120,
+          "w": 600,
+          "h": 150,
+          "html": "<b>A mysterious evening</b><br><i>Act One</i>",
+          "font": "Times New Roman",
+          "size": 32,
+          "color": "#594b40",
+          "align": "center"
+        },
+        {
+          "id": "legacy-border",
+          "type": "shape",
+          "x": 60,
+          "y": 60,
+          "w": 696,
+          "h": 936,
+          "color": "transparent",
+          "border": "#b9a895"
+        }
+      ]
+    },
+    {
+      "id": "legacy-scene",
+      "elements": [
+        {
+          "id": "legacy-dialogue",
+          "type": "text",
+          "x": 74,
+          "y": 100,
+          "w": 650,
+          "h": 400,
+          "html": "<b>DETECTIVE</b><br>Everyone is a suspect.<br><br><u>Stage direction</u>: The lights dim.",
+          "font": "Courier New",
+          "size": 18,
+          "color": "#263d34",
+          "align": "left"
+        }
+      ]
+    }
+  ]
+}

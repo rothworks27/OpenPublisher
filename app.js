@@ -69,6 +69,55 @@
     toastTimer = setTimeout(() => toast.classList.remove("visible"), 3000);
   }
 
+  function initializeReleaseNotes() {
+    const releases = window.OPENPUBLISHER_RELEASES;
+    if (!Array.isArray(releases) || !releases.length) {
+      $("#show-updates").hidden = true;
+      return;
+    }
+
+    const list = $("#release-list");
+    for (const release of releases) {
+      const section = document.createElement("section");
+      section.className = "release-entry";
+      const heading = document.createElement("h3");
+      heading.textContent = `Version ${release.version}`;
+      const date = document.createElement("time");
+      date.dateTime = release.date;
+      date.textContent = release.date;
+      const changes = document.createElement("ul");
+      for (const change of release.changes) {
+        const item = document.createElement("li");
+        item.textContent = change;
+        changes.append(item);
+      }
+      section.append(heading, date, changes);
+      list.append(section);
+    }
+
+    const key = "openpublisher.lastSeenVersion";
+    const version = releases[0].version;
+    const notice = $("#release-notice");
+    const storedVersion = storage => {
+      try { return window[storage].getItem(key); } catch { return null; }
+    };
+    $("#latest-release-version").textContent = `(${version})`;
+    notice.hidden = storedVersion("localStorage") === version || storedVersion("sessionStorage") === version;
+    const markSeen = () => {
+      notice.hidden = true;
+      for (const storage of ["localStorage", "sessionStorage"]) {
+        try { window[storage].setItem(key, version); } catch {}
+      }
+    };
+    const show = () => {
+      $("#release-dialog").showModal();
+      markSeen();
+    };
+    $("#show-updates").addEventListener("click", show);
+    $("#view-release-notice").addEventListener("click", show);
+    $("#dismiss-release-notice").addEventListener("click", markSeen);
+  }
+
   function cleanHTML(html) {
     const root = document.createElement("div");
     root.innerHTML = html;
@@ -526,4 +575,5 @@
   }
   render();
   if (restored) saveLocal();
+  initializeReleaseNotes();
 })();
