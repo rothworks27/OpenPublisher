@@ -1,0 +1,13 @@
+{
+  "name": "openpublisher",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:install": "playwright install --only-shell chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "pdf-lib": "1.17.1"
+  }
+}
