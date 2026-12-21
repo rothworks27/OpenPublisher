@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.1] - 2026-12-20
+
+- Large project files can now be reopened instead of being rejected solely because of their size. You'll see a reminder that they may be slow or may not fit in browser storage.
+
 ## [0.11.0] - 2026-12-20
 
 - Copy, cut, and paste selected objects, including between pages. Their text, images, styles, and arrangement are kept, and you can undo cuts and pastes.

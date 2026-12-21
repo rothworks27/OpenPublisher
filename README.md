@@ -25,7 +25,7 @@ Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sam
 
 When using the hosted app, refresh or reopen the website to get updates. Keep downloaded backups of your projects.
 
-This is an early, focused editor, not a complete replacement for Microsoft Publisher. It does not import Publisher `.pub` files. Browser storage can be cleared or fill up, so save project files regularly. Images are embedded in project files and can make them large.
+This is an early, focused editor, not a complete replacement for Microsoft Publisher. It does not import Publisher `.pub` files. Browser storage can be cleared or fill up, so save project files regularly. Images are embedded in project files and can make them large; very large projects may be slow to open or may not fit in browser storage, so keep a downloaded backup.
 
 ## Contributing and testing
 
