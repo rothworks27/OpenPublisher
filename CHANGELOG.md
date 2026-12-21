@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.12.1] - 2026-12-20
+
+- In narrow windows, formatting tools now wrap onto another line instead of hiding offscreen. Page labels are easier to read too.
+
 ## [0.12.0] - 2026-12-20
 
 - Choose New tab to work on another project without replacing the document in your first tab. Each open tab keeps its own recovery copy when browser storage is available.

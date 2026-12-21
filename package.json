@@ -1,6 +1,6 @@
 {
   "name": "openpublisher",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "private": true,
   "scripts": {
     "releases:build": "node scripts/update-release-notes.cjs",

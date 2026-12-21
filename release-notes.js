@@ -1,6 +1,13 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.12.1",
+    "date": "2026-12-20",
+    "changes": [
+      "In narrow windows, formatting tools now wrap onto another line instead of hiding offscreen. Page labels are easier to read too."
+    ]
+  },
+  {
     "version": "0.12.0",
     "date": "2026-12-20",
     "changes": [
