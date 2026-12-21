@@ -8,6 +8,7 @@
   const DEFAULT_SETUP = { size: "letter", orientation: "portrait" };
   const ELEMENT_BOUND = PAGE_SIZES.a4.height * 2;
   const STORAGE_KEY = "openpublisher.document.v1";
+  const TAB_STORAGE_KEY = "openpublisher.tab-document.v1";
   const LARGE_PROJECT_SIZE = 50 * 1024 * 1024;
   const CLIPBOARD_PREFIX = "OpenPublisher objects v1:\n";
   const CLIPBOARD_LIMIT = 50 * 1024 * 1024;
@@ -99,6 +100,7 @@
   let saveTimer;
   let toastTimer;
   let storageAvailable = true;
+  let tabStorageAvailable = true;
   let protectStoredDocument = false;
   let undoStack = [];
   let redoStack = [];
@@ -246,18 +248,40 @@
   function saveLocal() {
     clearTimeout(saveTimer);
     if (protectStoredDocument) return;
+    const wasFullyAvailable = storageAvailable && tabStorageAvailable;
+    let value;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
+      value = JSON.stringify(doc);
+    } catch {
+      storageAvailable = tabStorageAvailable = false;
+      $("#save-status").textContent = storageStatus();
+      if (wasFullyAvailable) notify("Browser recovery is limited. Download a backup.");
+      return;
+    }
+    try {
+      sessionStorage.setItem(TAB_STORAGE_KEY, value);
+      tabStorageAvailable = true;
+    } catch {
+      tabStorageAvailable = false;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, value);
       storageAvailable = true;
-      $("#save-status").innerHTML = '<svg><use href="#i-check"></use></svg> Saved locally';
     } catch {
       storageAvailable = false;
-      $("#save-status").textContent = "Not saved locally — download a backup";
     }
+    if (tabStorageAvailable && storageAvailable) $("#save-status").innerHTML = '<svg><use href="#i-check"></use></svg> Saved in this tab';
+    else $("#save-status").textContent = storageStatus();
+    if (wasFullyAvailable && (!tabStorageAvailable || !storageAvailable)) notify("Browser recovery is limited. Download a backup.");
+  }
+  function storageStatus() {
+    if (!tabStorageAvailable) return "Not saved in this tab — download a backup";
+    if (!storageAvailable) return "Saved in this tab only — download a backup";
+    return "Saved in this tab";
   }
   function changed() {
     protectStoredDocument = false;
-    $("#save-status").textContent = storageAvailable ? "Saving..." : "Not saved locally — download a backup";
+    $("#save-status").textContent = storageAvailable && tabStorageAvailable ? "Saving..." : storageStatus();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveLocal, 350);
   }
@@ -1149,6 +1173,7 @@
   $("#add-page").addEventListener("click", addPage);
   $("#add-page-top").addEventListener("click", addPage);
   $("#show-pages").addEventListener("click", () => $(".pages-panel").scrollIntoView({ block: "nearest" }));
+  $("#open-new-tab").addEventListener("click", () => { endEditing(); renderPage(); saveLocal(); });
   $("#delete-object").addEventListener("click", removeSelected);
   $("#duplicate-object").addEventListener("click", duplicateSelected);
   $("#copy-objects").addEventListener("click", () => copyObjects(false));
@@ -1271,7 +1296,7 @@
     const link = document.createElement("a");
     link.href = url; link.download = `${(doc.name.trim() || "publication").replace(/[<>:"/\\|?*\x00-\x1f]/g, "-")}.openpublisher`;
     link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notify("Project downloaded. Keep this file as a backup.");
+    notify("New backup downloaded. Existing files are unchanged.");
   });
   $("#open-project").addEventListener("click", () => $("#project-input").click());
   $("#project-input").addEventListener("change", (event) => {
@@ -1286,7 +1311,7 @@
         if (!confirm("Open this project? This replaces the current document. Save it first if you'd like to keep it.")) return;
         doc = loaded; currentPage = 0; setSelection([]); editingId = null; savedRange = null; protectStoredDocument = false; resetHistory();
         saveLocal(); render();
-        notify(storageAvailable ? "Project opened." : "Project opened, but not saved in this browser. Download a backup.");
+        notify(storageAvailable && tabStorageAvailable ? "Project opened." : "Project opened, but browser recovery is limited. Download a backup.");
       } catch { notify("Could not open this project file."); }
     };
     reader.onerror = () => notify("Could not read this project file.");
@@ -1445,8 +1470,10 @@
   }));
   let restored = true;
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    doc = saved ? validateDocument(JSON.parse(saved)) : makeDocument("program");
+    let saved = null;
+    try { saved = sessionStorage.getItem(TAB_STORAGE_KEY); } catch { tabStorageAvailable = false; }
+    if (saved === null) saved = localStorage.getItem(STORAGE_KEY);
+    doc = saved !== null ? validateDocument(JSON.parse(saved)) : makeDocument("program");
   } catch {
     restored = false;
     protectStoredDocument = true;

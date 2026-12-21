@@ -34,9 +34,9 @@ test("typing in a new text box replaces its instructions and survives undo and r
   await expect(page.locator("#page .editing .element-text")).toHaveText("A new scene");
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const download = await downloadPromise;
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
   await expect(page.locator("#page .element-text")).toHaveText("A new scene");
   page.once("dialog", dialog => dialog.accept());
@@ -68,7 +68,7 @@ test("typing can be undone and redone while editing, and a new edit clears redo"
   await page.locator("#page .editing [contenteditable=true]").fill("A different scene");
   await expect(redo).toBeDisabled();
   await expect(page.locator("#page .element-text")).toHaveText("A different scene");
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
   await expect(page.locator("#page .element-text")).toHaveText("A different scene");
   await expect(undo).toBeDisabled();
@@ -117,7 +117,7 @@ test("page and object deletion can be undone without losing their contents", asy
   await expect(page.locator("#page .element-text")).toHaveText("Page two");
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const saved = JSON.parse(await fs.readFile(await (await downloadPromise).path(), "utf8"));
   expect(saved.pages.map(page => page.elements[0].html)).toEqual(["Page one", "Page two"]);
 });
@@ -175,7 +175,7 @@ test("an image can be restored after deletion and remains in the saved project",
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(image).toHaveAttribute("src", source);
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const saved = JSON.parse(await fs.readFile(await (await downloadPromise).path(), "utf8"));
   expect(saved.pages[0].elements[0].src).toBe(source);
 });

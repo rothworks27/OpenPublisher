@@ -41,12 +41,12 @@ test("gradient and shadow styles preview, undo, persist and print", async ({ pag
   await expect(shape).toHaveCSS("background-color", "rgb(170, 187, 204)");
   await page.getByRole("button", { name: "Redo", exact: true }).click();
   await expect(shape).toHaveCSS("background-image", /linear-gradient\(45deg/);
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
   await expect(page.locator("#page .element")).toHaveCSS("box-shadow", /rgba\(18, 52, 86, 0.4\)/);
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const download = await downloadPromise;
   const saved = JSON.parse(await fs.readFile(await download.path(), "utf8"));
   expect(saved.pages[0].elements[0]).toMatchObject({
@@ -89,7 +89,7 @@ test("shape effects can be cancelled or removed without changing other objects",
   await expect(page.locator("#page .element")).toHaveCSS("background-image", /linear-gradient/);
   await expect(page.locator("#page .element")).not.toHaveCSS("box-shadow", "none");
   await page.getByRole("button", { name: "Redo", exact: true }).click();
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
   await expect(page.locator("#page .element")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator("#page .element")).toHaveCSS("background-image", "none");

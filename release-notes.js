@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.12.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Choose New tab to work on another project without replacing the document in your first tab. Each open tab keeps its own recovery copy when browser storage is available.",
+      "Save is now called Save backup. It downloads a new project file rather than updating an earlier file, so keep a backup for each project."
+    ]
+  },
+  {
     "version": "0.11.1",
     "date": "2026-12-20",
     "changes": [

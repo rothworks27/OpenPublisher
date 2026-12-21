@@ -59,7 +59,7 @@ test("editing, moving and adding pages survive a browser reload", async ({ page 
   await page.getByRole("button", { name: "Add a page" }).click();
   await page.locator("#add-text").click();
   await page.locator("#page .editing [contenteditable=true]").fill("The second page");
-  await expect(page.locator("#save-status")).toContainText("Saved locally");
+  await expect(page.locator("#save-status")).toContainText("Saved in this tab");
   await page.reload();
 
   await expect(page.locator(".page-item")).toHaveCount(2);
@@ -80,7 +80,7 @@ test("a version 1 project with text, shapes and images can be saved and reopened
   await expect(page.locator(".page-item")).toHaveCount(2);
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("Sample gathering.openpublisher");
   const project = JSON.parse(await fs.readFile(await download.path(), "utf8"));
@@ -111,7 +111,7 @@ test("a formatted version 1 script retains its layout and text on reopening", as
   await expect(page.locator("#document-name")).toHaveValue("Sample mystery script");
   await expect(page.locator("#page .element-text i")).toHaveText("Act One");
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save project backup", exact: true }).click();
   const download = await downloadPromise;
   const saved = JSON.parse(await fs.readFile(await download.path(), "utf8"));
   const original = JSON.parse(await fs.readFile(formattedFixture, "utf8"));
