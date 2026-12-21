@@ -1,0 +1,20 @@
+// Generated from CHANGELOG.md. Run npm run releases:build after editing it.
+window.OPENPUBLISHER_RELEASES = [
+  {
+    "version": "0.2.0",
+    "date": "2026-12-20",
+    "changes": [
+      "New update notices let you know when the app has changed. Choose \"What's new\" to read the details whenever you like.",
+      "Your documents stay on your device when you view the release notes."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-20",
+    "changes": [
+      "The first beta lets you create pages with text, pictures, and shapes, then print them or save a PDF.",
+      "Save a project file as a backup and reopen it later. Your current document is also saved in your browser when possible.",
+      "Use Feedback to suggest an improvement or report a problem on GitHub."
+    ]
+  }
+];

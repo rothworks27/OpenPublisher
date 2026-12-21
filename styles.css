@@ -74,6 +74,13 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .color-control:after{content:"";position:absolute;bottom:3px;width:14px;height:3px;background:var(--text-color,#263d34);border-radius:1px}
 .color-control input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .toolbar-hint{margin-left:auto;font-size:10px;color:#acb7ac;white-space:nowrap}
+.release-notice{display:flex;align-items:center;gap:14px;padding:12px 25px;background:#eff6ed;border-bottom:1px solid #dfeadd;color:#3e6147}
+.release-notice[hidden]{display:none}
+.release-notice>div{display:flex;flex-direction:column;gap:3px;flex:1}
+.release-notice strong{font-size:12px}
+.release-notice>div>span{font-size:11px;color:#708d74}
+.release-notice .button{padding:9px 12px}
+.dismiss-notice{border:0;background:transparent;color:#68836e;font-size:22px;line-height:1;padding:3px}
 .canvas-area{overflow:auto;flex:1;padding:29px 48px 45px}
 .canvas-heading{max-width:950px;margin:0 auto 32px;display:flex;align-items:flex-end;justify-content:space-between}
 .canvas-kicker{color:#a1afa2;font-size:9px;letter-spacing:1.6px}
@@ -127,6 +134,11 @@ dialog::backdrop{background:#1d3024a6}
 .feedback-option span{font-size:11px;color:#829187}
 .feedback-option svg{position:absolute;right:15px;top:50%;transform:translateY(-50%);width:16px;height:16px}
 .feedback-note{color:#718478;font-size:12px;line-height:1.6}
+.release-list{max-height:50vh;overflow:auto;margin-top:22px}
+.release-entry{border-top:1px solid #e8eee7;padding:15px 0}
+.release-entry h3{margin:0;color:#3f6149;font-size:13px}
+.release-entry time{display:block;color:#9aa99d;font-size:10px;margin-top:4px}
+.release-entry ul{padding-left:19px;margin:10px 0 0;color:#64776a;font-size:12px;line-height:1.7}
 #toast{position:fixed;bottom:55px;left:50%;transform:translate(-50%,10px);background:#304c39;color:white;padding:11px 16px;border-radius:7px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20}
 #toast.visible{opacity:1;transform:translate(-50%,0)}
 #print-pages{display:none}

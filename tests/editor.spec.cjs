@@ -3,9 +3,20 @@ const { PDFDocument } = require("pdf-lib");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { spawnSync } = require("node:child_process");
 
 const fixture = path.join(__dirname, "fixtures", "version-1.openpublisher");
+const formattedFixture = path.join(__dirname, "fixtures", "version-1-formatted.openpublisher");
 const storageKey = "openpublisher.document.v1";
+
+function contentOf(project) {
+  return {
+    name: project.name,
+    pages: project.pages.map(page => ({
+      elements: page.elements.map(({ id, ...element }) => element)
+    }))
+  };
+}
 
 async function openFixture(page) {
   page.once("dialog", dialog => dialog.accept());
@@ -18,6 +29,9 @@ test("the app also opens directly from a local file", async ({ page }) => {
   await page.goto(file);
   await expect(page.getByRole("heading", { name: "Made for your moments." })).toBeVisible();
   await expect(page.locator("#page")).toContainText("Sunday");
+  await expect(page.locator("#release-notice")).toContainText("0.2.0");
+  await page.getByRole("button", { name: "See what's new" }).click();
+  await expect(page.locator("#release-dialog")).toContainText("Version 0.2.0");
 });
 
 test("editing, moving and adding pages survive a browser reload", async ({ page }) => {
@@ -65,6 +79,7 @@ test("a version 1 project with text, shapes and images can be saved and reopened
   const project = JSON.parse(await fs.readFile(await download.path(), "utf8"));
   const original = JSON.parse(await fs.readFile(fixture, "utf8"));
   expect(project.version).toBe(1);
+  expect(contentOf(project)).toEqual(contentOf(original));
   expect(project.pages.map(page => page.elements.map(element => element.type))).toEqual([
     ["text", "shape", "image"], ["text"]
   ]);
@@ -82,6 +97,26 @@ test("a version 1 project with text, shapes and images can be saved and reopened
   await expect(page.locator("#page")).toContainText("The story begins.");
 });
 
+test("a formatted version 1 script retains its layout and text on reopening", async ({ page }) => {
+  await page.goto("/");
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#project-input").setInputFiles(formattedFixture);
+  await expect(page.locator("#document-name")).toHaveValue("Sample mystery script");
+  await expect(page.locator("#page .element-text i")).toHaveText("Act One");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const download = await downloadPromise;
+  const saved = JSON.parse(await fs.readFile(await download.path(), "utf8"));
+  const original = JSON.parse(await fs.readFile(formattedFixture, "utf8"));
+  expect(contentOf(saved)).toEqual(contentOf(original));
+
+  await page.reload();
+  await expect(page.locator("#document-name")).toHaveValue("Sample mystery script");
+  await page.getByRole("button", { name: "Go to page 2" }).click();
+  await expect(page.locator("#page .element-text u")).toHaveText("Stage direction");
+  await expect(page.locator("#page")).toContainText("The lights dim.");
+});
+
 test("a malformed project does not replace the current work", async ({ page }) => {
   await page.goto("/");
   await openFixture(page);
@@ -90,7 +125,7 @@ test("a malformed project does not replace the current work", async ({ page }) =
     mimeType: "application/json",
     buffer: Buffer.from("{ invalid json")
   });
-  await expect(page.getByRole("status")).toContainText("Could not open this project file.");
+  await expect(page.getByRole("status").filter({ hasText: "Could not open this project file." })).toBeVisible();
   await expect(page.locator("#document-name")).toHaveValue("Sample gathering");
   await expect(page.locator(".page-item")).toHaveCount(2);
   await page.reload();
@@ -152,4 +187,65 @@ test("feedback offers public issue links without sending document contents", asy
   }
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).not.toBeVisible();
+});
+
+test("a new release is announced once and its history remains available", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("test-release-seeded")) {
+      localStorage.setItem("openpublisher.lastSeenVersion", "0.1.0");
+      sessionStorage.setItem("test-release-seeded", "yes");
+    }
+  });
+  await page.goto("/");
+  await openFixture(page);
+  const savedDocument = await page.evaluate(key => localStorage.getItem(key), storageKey);
+  await expect(page.locator("#release-notice")).toContainText("0.2.0");
+  await page.getByRole("button", { name: "See what's new" }).click();
+  const dialog = page.locator("#release-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Version 0.2.0");
+  await expect(dialog).toContainText("Version 0.1.0");
+  await expect(dialog).toContainText("Your documents stay on your device");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator("#release-notice")).toBeHidden();
+  expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(savedDocument);
+
+  await page.reload();
+  await expect(page.locator("#release-notice")).toBeHidden();
+  await expect(page.locator("#document-name")).toHaveValue("Sample gathering");
+  await page.getByRole("button", { name: "What's new", exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Version 0.1.0");
+});
+
+test("dismissing an update is remembered even if local storage is full", async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage && key === "openpublisher.lastSeenVersion") throw new Error("Storage is full");
+      return setItem.call(this, key, value);
+    };
+  });
+  await page.goto("/");
+  await expect(page.locator("#release-notice")).toBeVisible();
+  await page.getByRole("button", { name: "Dismiss update notice" }).click();
+  await expect(page.locator("#release-notice")).toBeHidden();
+  await page.reload();
+  await expect(page.locator("#release-notice")).toBeHidden();
+  await expect(page.locator("#page")).toContainText("Sunday");
+});
+
+test("release notes check catches a changelog that was not regenerated", async ({}, testInfo) => {
+  const root = testInfo.outputPath("release-check");
+  await fs.mkdir(path.join(root, "scripts"), { recursive: true });
+  await fs.copyFile(path.resolve(__dirname, "..", "scripts", "update-release-notes.cjs"), path.join(root, "scripts", "update-release-notes.cjs"));
+  await fs.writeFile(path.join(root, "package.json"), JSON.stringify({ version: "1.0.0" }));
+  await fs.writeFile(path.join(root, "CHANGELOG.md"), "# Changelog\n\n## [1.0.0] - 2026-12-20\n\n- First release.\n");
+  await fs.writeFile(path.join(root, "index.html"), '<link href="styles.css"><script src="release-notes.js"></script><script src="app.js"></script>');
+  const script = path.join(root, "scripts", "update-release-notes.cjs");
+  expect(spawnSync(process.execPath, [script]).status).toBe(0);
+  expect(await fs.readFile(path.join(root, "index.html"), "utf8")).toContain('src="app.js?v=1.0.0"');
+  expect(spawnSync(process.execPath, [script, "--check"]).status).toBe(0);
+  await fs.appendFile(path.join(root, "CHANGELOG.md"), "- A later edit.\n");
+  expect(spawnSync(process.execPath, [script, "--check"]).status).not.toBe(0);
 });

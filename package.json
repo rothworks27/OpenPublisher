@@ -1,8 +1,10 @@
 {
   "name": "openpublisher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
+    "releases:build": "node scripts/update-release-notes.cjs",
+    "pretest": "node scripts/update-release-notes.cjs --check",
     "test": "playwright test",
     "test:install": "playwright install --only-shell chromium"
   },
