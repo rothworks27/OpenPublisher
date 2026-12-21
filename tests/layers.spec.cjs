@@ -84,3 +84,17 @@ test("a covered text box can be edited without changing its layer order", async 
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   expect(await pageOrder(page, "#page")).toEqual(["Hidden words", "rgb(0, 0, 255)"]);
 });
+
+test("the object list keeps readable rows and scrolls when a page has many objects", async ({ page }) => {
+  await page.goto("/");
+  await openProject(page, { version: 1, name: "Many objects", pages: [{ elements: Array.from({ length: 12 }, () => shape("#0000ff")) }] });
+  const list = page.locator("#layer-list");
+  await expect(list.locator(".layer-item")).toHaveCount(12);
+  const dimensions = await list.evaluate(element => ({
+    height: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+    rows: [...element.querySelectorAll(".layer-item")].map(row => row.getBoundingClientRect().height)
+  }));
+  expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.height);
+  for (const height of dimensions.rows) expect(height).toBeGreaterThanOrEqual(24);
+});

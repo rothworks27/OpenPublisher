@@ -13,13 +13,14 @@ Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sam
 - Choose **Page setup** above the page for US Letter or A4, in portrait or landscape. Changing the page size keeps objects in place and warns if they extend beyond the page.
 - Your current document is saved in browser storage when available. Use **Save** to download an `.openpublisher` backup; **Open** restores one.
 - Use **Print / PDF** to print or to save a PDF from the browser's print dialog. Check the paper size and orientation in the print settings and disable browser headers and footers for best results.
+- Use **Booklet** for a folded program preview and printout. Pages are scaled to fit two per landscape sheet side; check the dialog's duplex and manual-printing guidance and test your printer first.
 - If text does not fit inside a text box, a warning appears on the box and before printing. Resize the box or edit the text so it fits.
 - Use **Feedback** to suggest a feature or report a problem on GitHub. Submitting requires a free GitHub account. Issues are public; do not include private documents or information.
 - An update notice appears when you open a new version. Select **What's new** on the left at any time to read the release history.
 
 When using the hosted app, refresh or reopen the website to get updates. Keep downloaded backups of your projects.
 
-This is an early, focused editor, not a complete replacement for Microsoft Publisher. It currently uses US Letter portrait pages and does not import Publisher `.pub` files. Browser storage can be cleared or fill up, so save project files regularly. Images are embedded in project files and can make them large.
+This is an early, focused editor, not a complete replacement for Microsoft Publisher. It does not import Publisher `.pub` files. Browser storage can be cleared or fill up, so save project files regularly. Images are embedded in project files and can make them large.
 
 ## Contributing and testing
 

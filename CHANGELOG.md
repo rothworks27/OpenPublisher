@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0] - 2026-12-20
+
+- Fixed the object list so labels stay readable and the list scrolls when a page has many objects.
+- Fixed the Cancel button in Page setup.
+- Choose Booklet to preview and print folded programs, with pages arranged for folding and blank pages added to the printout when needed. Your original document is unchanged.
+- Booklet pages are reduced to fit the chosen landscape paper. The preview includes guidance for double-sided and manual printing; print a test sheet because printer settings vary.
+
 ## [0.6.0] - 2026-12-20
 
 - Use the object list beneath Pages to select objects, even when they're hidden behind another object. Move them forward or backward, or send them directly to the front or back.

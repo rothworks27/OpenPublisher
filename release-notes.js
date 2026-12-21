@@ -1,6 +1,16 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.7.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Fixed the object list so labels stay readable and the list scrolls when a page has many objects.",
+      "Fixed the Cancel button in Page setup.",
+      "Choose Booklet to preview and print folded programs, with pages arranged for folding and blank pages added to the printout when needed. Your original document is unchanged.",
+      "Booklet pages are reduced to fit the chosen landscape paper. The preview includes guidance for double-sided and manual printing; print a test sheet because printer settings vary."
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-20",
     "changes": [

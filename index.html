@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css?v=0.6.0">
-  <script src="release-notes.js?v=0.6.0" defer></script>
-  <script src="app.js?v=0.6.0" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.7.0">
+  <script src="release-notes.js?v=0.7.0" defer></script>
+  <script src="app.js?v=0.7.0" defer></script>
   <style id="print-page-size"></style>
 </head>
 <body>
@@ -43,6 +43,7 @@
       <button class="button button-quiet" id="open-project"><svg><use href="#i-upload"/></svg><span>Open</span></button>
       <button class="button button-quiet" id="save-project"><svg><use href="#i-download"/></svg><span>Save</span></button>
       <span class="action-divider"></span>
+      <button class="button button-quiet" id="show-booklet">Booklet</button>
       <button class="button button-primary" id="print-project"><svg><use href="#i-print"/></svg><span>Print / PDF</span></button>
     </div>
   </header>
@@ -131,6 +132,15 @@
 
   <input type="file" id="image-input" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
   <input type="file" id="project-input" accept=".openpublisher,application/json" hidden>
+  <dialog id="booklet-dialog" aria-labelledby="booklet-title">
+    <div class="dialog-header"><div><p class="eyebrow">PRINT A FOLDED PROGRAM</p><h2 id="booklet-title">Booklet preview</h2><p>Pages are reduced to fit two on each side. Blank pages are added only to the printout.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
+    <div class="booklet-options"><label>Sheet paper size <select id="booklet-paper"><option value="letter">US Letter</option><option value="a4">A4</option></select></label></div>
+    <p class="booklet-preview-hint">Preview of each sheet side; scroll for more.</p>
+    <div id="booklet-preview" class="booklet-preview" aria-label="Booklet sheet preview" tabindex="0"></div>
+    <p class="feedback-note">Choose landscape and the same paper size in your print settings; turn off headers and footers and use 100% scale. For automatic double-sided printing, try “flip on short edge.” Print a test first: printer settings vary.</p>
+    <p class="feedback-note">For manual two-sided printing, print the odd-numbered sides first, then reinsert the sheets and print the even-numbered sides. Paper order and which way to reinsert it vary by printer, so test with a single sheet first. Your print dialog must support choosing odd and even pages.</p>
+    <div class="overflow-actions"><button class="button button-quiet dialog-cancel">Cancel</button><button class="button button-primary" id="print-booklet">Print booklet / PDF</button></div>
+  </dialog>
   <dialog id="page-setup-dialog" aria-labelledby="page-setup-title">
     <div class="dialog-header"><div><p class="eyebrow">YOUR DOCUMENT</p><h2 id="page-setup-title">Page setup</h2><p>Choose the size and orientation for every page.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
     <div class="page-setup-fields">
@@ -139,7 +149,7 @@
     </div>
     <p id="page-setup-warning" class="page-setup-warning" role="status" aria-live="polite"></p>
     <p class="feedback-note">Objects stay in their original positions. Check the paper size and orientation in your printer's settings, too.</p>
-    <div class="overflow-actions"><button class="button button-quiet close-dialog">Cancel</button><button class="button button-primary" id="apply-page-setup">Apply</button></div>
+    <div class="overflow-actions"><button class="button button-quiet dialog-cancel">Cancel</button><button class="button button-primary" id="apply-page-setup">Apply</button></div>
   </dialog>
   <dialog id="template-dialog">
     <div class="dialog-header"><div><p class="eyebrow">A FRESH START</p><h2>What will you create?</h2><p>Choose a starting point. You can make it your own from there.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
