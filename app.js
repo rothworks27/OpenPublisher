@@ -13,6 +13,11 @@
   const $ = (selector) => document.querySelector(selector);
   const uid = () => `item-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const isHexColor = value => typeof value === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value);
+  function colorInputValue(value, fallback = "#dce9dc") {
+    if (!isHexColor(value)) return fallback;
+    return value.length === 4 ? `#${[...value.slice(1)].map(char => char + char).join("")}` : value;
+  }
   const text = (html, x, y, w, h, extra = {}) => ({
     id: uid(), type: "text", x, y, w, h, html, font: "Georgia", size: 20,
     color: "#354b3c", align: "left", ...extra
@@ -211,6 +216,17 @@
           } else if (e.type === "shape") {
             item.color = color(e.color, "#dce9dc");
             if (e.border) item.border = color(e.border, "#a9bda4");
+            if (e.gradient !== undefined) {
+              if (!e.gradient || !isHexColor(e.gradient.color) || !Number.isFinite(e.gradient.angle) || e.gradient.angle < 0 || e.gradient.angle > 360) throw new Error("Invalid gradient");
+              item.gradient = { color: e.gradient.color, angle: e.gradient.angle };
+            }
+            if (e.shadow !== undefined) {
+              const s = e.shadow;
+              if (!s || !isHexColor(s.color) || !Number.isFinite(s.opacity) || s.opacity < 0 || s.opacity > 100 ||
+                  !Number.isFinite(s.x) || s.x < -50 || s.x > 50 || !Number.isFinite(s.y) || s.y < -50 || s.y > 50 ||
+                  !Number.isFinite(s.blur) || s.blur < 0 || s.blur > 50) throw new Error("Invalid shadow");
+              item.shadow = { color: s.color, opacity: s.opacity, x: s.x, y: s.y, blur: s.blur };
+            }
           } else {
             if (typeof e.src !== "string" || !/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=\r\n]+$/i.test(e.src) || e.src.length > 15000000) throw new Error("Invalid image");
             item.src = e.src;
@@ -380,6 +396,16 @@
     changed();
   }
 
+  function paintShape(element, item) {
+    element.style.backgroundColor = item.color;
+    element.style.backgroundImage = item.gradient
+      ? `linear-gradient(${item.gradient.angle}deg, ${item.color}, ${item.gradient.color})` : "none";
+    if (item.shadow) {
+      const hex = colorInputValue(item.shadow.color, "#000000");
+      const rgb = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
+      element.style.boxShadow = `${item.shadow.x}px ${item.shadow.y}px ${item.shadow.blur}px rgba(${rgb.join(", ")}, ${item.shadow.opacity / 100})`;
+    } else element.style.boxShadow = "none";
+  }
   function elementNode(item, interactive = false) {
     const el = document.createElement("div");
     el.className = "element";
@@ -394,7 +420,7 @@
       content.innerHTML = item.html;
       el.append(content);
     } else if (item.type === "shape") {
-      el.style.background = item.color;
+      paintShape(el, item);
       if (item.border) el.style.border = `1px solid ${item.border}`;
     } else {
       const img = document.createElement("img");
@@ -607,6 +633,8 @@
     $("#text-color").disabled = !item || item.type === "image";
     $("#duplicate-object").disabled = !item;
     $("#delete-object").disabled = !item;
+    $("#show-shape-style").hidden = !item || item.type !== "shape";
+    $("#show-shape-style").disabled = !item || item.type !== "shape";
     updateLayers();
     if (isText) {
       $("#font-family").value = item.font;
@@ -614,7 +642,7 @@
       $("#text-color").value = item.color === "transparent" ? "#354b3c" : item.color;
       $(".color-control").style.setProperty("--text-color", item.color);
     } else if (item && item.type === "shape") {
-      $("#text-color").value = item.color === "transparent" ? "#ffffff" : item.color;
+      $("#text-color").value = colorInputValue(item.color, "#ffffff");
       $(".color-control").style.setProperty("--text-color", item.color);
     }
   }
@@ -826,6 +854,64 @@
       recordProperties(current(), item, { color: before }, { color: item.color }, "shape-color");
       changed(); renderPage(); renderThumbnails();
     } else applyFormat("foreColor", event.target.value);
+  });
+
+  function shapeStyleFromForm() {
+    const mode = $("#shape-fill-mode").value;
+    const number = (selector, fallback, min, max) => {
+      const input = $(selector);
+      return input.value === "" ? fallback : clamp(Number(input.value), min, max);
+    };
+    return {
+      color: mode === "none" ? "transparent" : $("#shape-first-color").value,
+      gradient: mode === "gradient" ? {
+        color: $("#shape-second-color").value, angle: number("#shape-angle", 90, 0, 360)
+      } : undefined,
+      shadow: $("#shape-shadow-enabled").checked ? {
+        color: $("#shape-shadow-color").value,
+        opacity: number("#shape-shadow-opacity", 25, 0, 100),
+        x: number("#shape-shadow-x", 4, -50, 50),
+        y: number("#shape-shadow-y", 4, -50, 50),
+        blur: number("#shape-shadow-blur", 8, 0, 50)
+      } : undefined
+    };
+  }
+  function updateShapeStylePreview() {
+    const mode = $("#shape-fill-mode").value;
+    $("#shape-first-color-label").hidden = mode === "none";
+    $("#shape-second-color-label").hidden = $("#shape-angle-label").hidden = mode !== "gradient";
+    document.querySelectorAll(".shape-shadow-field").forEach(label => { label.hidden = !$("#shape-shadow-enabled").checked; });
+    paintShape($("#shape-style-preview"), shapeStyleFromForm());
+  }
+  $("#show-shape-style").addEventListener("click", () => {
+    const item = selected();
+    if (!item || item.type !== "shape") return;
+    $("#shape-fill-mode").value = item.gradient ? "gradient" : item.color === "transparent" ? "none" : "solid";
+    $("#shape-first-color").value = colorInputValue(item.color);
+    $("#shape-second-color").value = colorInputValue(item.gradient && item.gradient.color, "#ffffff");
+    $("#shape-angle").value = item.gradient ? item.gradient.angle : 90;
+    const shadow = item.shadow || { color: "#000000", opacity: 25, x: 4, y: 4, blur: 8 };
+    $("#shape-shadow-enabled").checked = Boolean(item.shadow);
+    $("#shape-shadow-color").value = colorInputValue(shadow.color, "#000000");
+    $("#shape-shadow-opacity").value = shadow.opacity;
+    $("#shape-shadow-x").value = shadow.x;
+    $("#shape-shadow-y").value = shadow.y;
+    $("#shape-shadow-blur").value = shadow.blur;
+    updateShapeStylePreview();
+    $("#shape-style-dialog").showModal();
+  });
+  $("#shape-style-dialog").addEventListener("input", updateShapeStylePreview);
+  $("#shape-style-dialog").addEventListener("change", updateShapeStylePreview);
+  $("#apply-shape-style").addEventListener("click", () => {
+    const item = selected();
+    if (!item || item.type !== "shape") return;
+    const before = { color: item.color, gradient: item.gradient, shadow: item.shadow };
+    const after = shapeStyleFromForm();
+    $("#shape-style-dialog").close();
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    Object.assign(item, after);
+    recordProperties(current(), item, before, after);
+    changed(); renderPage(); renderThumbnails();
   });
 
   $("#add-text").addEventListener("click", () => {

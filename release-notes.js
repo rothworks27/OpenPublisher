@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.9.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Select a shape and choose Shape style to use a solid fill, two-color gradient, or no fill, and add an adjustable shadow. A preview shows the result before you apply it.",
+      "Shape styles are saved with your project and can be undone or redone."
+    ]
+  },
+  {
     "version": "0.8.0",
     "date": "2026-12-20",
     "changes": [

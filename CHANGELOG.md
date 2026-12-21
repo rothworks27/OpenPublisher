@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.0] - 2026-12-20
+
+- Select a shape and choose Shape style to use a solid fill, two-color gradient, or no fill, and add an adjustable shadow. A preview shows the result before you apply it.
+- Shape styles are saved with your project and can be undone or redone.
+
 ## [0.8.0] - 2026-12-20
 
 - Start a two-sided Trifold program with six editable panels for a folded service handout. The outside has the fold-in flap, back, and front cover; the second page is the inside.
