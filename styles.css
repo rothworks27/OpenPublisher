@@ -54,6 +54,18 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .add-page{margin:14px 21px 0;border:1px dashed #cddacf;background:transparent;color:#718d77;border-radius:6px;padding:10px;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px}
 .add-page:hover{background:#eef4ee}
 .add-page svg{width:14px;height:14px}
+.layers-panel{margin:22px 17px 0;padding-top:16px;border-top:1px solid #e5ebe4}
+.layers-panel h3{margin:0;color:#526b59;font-size:11px}
+.layers-panel p{margin:5px 0 9px;color:#89998d;font-size:10px}
+.layer-list{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}
+.layer-item{border:1px solid #e5ebe4;border-radius:5px;background:#fff;color:#526b59;text-align:left;padding:7px;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layer-item[aria-pressed=true]{border-color:#90b398;background:#edf4ed}
+.layer-empty{font-size:10px;color:#9ba99d}
+.layer-controls{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
+.layer-controls button{border:1px solid #e5ebe4;border-radius:5px;background:#fff;color:#617969;padding:6px 2px;font-size:10px}
+.layer-controls button:hover:not(:disabled){background:#edf4ed}
+.layer-controls button:disabled{opacity:.45;cursor:default}
+.layer-controls #edit-layer{grid-column:1 / -1}
 .panel-bottom{margin:auto 19px 22px;padding:15px 13px;background:#f1f5ee;border-radius:8px;display:flex;gap:10px;color:#88998a}
 .tip-icon{color:#82a687}
 .tip-icon svg{width:17px;height:17px}
@@ -98,6 +110,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .element.selected{outline:1.5px solid #608d6c;outline-offset:2px}
 .element.selected:before{content:"";position:absolute;left:0;right:0;top:-9px;height:9px;cursor:move;z-index:3}
 .element:not(.editing){cursor:move}
+.page .element.editing{z-index:1}
 .element-text{width:100%;height:100%;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;outline:0;line-height:1.25;cursor:inherit}
 .element.editing .element-text{cursor:text}
 .overflow-indicator{position:absolute;right:2px;bottom:2px;z-index:2;background:#a12e23;color:#fff;border-radius:4px;padding:4px 6px;font:700 11px/1.2 Arial,sans-serif;pointer-events:none}

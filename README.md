@@ -9,6 +9,7 @@ Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sam
 - Double-click a text box to edit it. Select a box to move it, resize it, or format its contents.
 - Use the toolbar's **Undo** and **Redo** buttons, or Ctrl/Cmd+Z and Ctrl+Y or Ctrl/Cmd+Shift+Z. History resets when you reload or open a different document.
 - Use the left-hand tools to add text, images, shapes, and pages.
+- Use **Objects on this page** beneath the page list to select overlapping objects and change their front-to-back order. Select a covered text box and choose **Edit text** to edit it without changing its order.
 - Choose **Page setup** above the page for US Letter or A4, in portrait or landscape. Changing the page size keeps objects in place and warns if they extend beyond the page.
 - Your current document is saved in browser storage when available. Use **Save** to download an `.openpublisher` backup; **Open** restores one.
 - Use **Print / PDF** to print or to save a PDF from the browser's print dialog. Check the paper size and orientation in the print settings and disable browser headers and footers for best results.

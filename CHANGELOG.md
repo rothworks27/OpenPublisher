@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.0] - 2026-12-20
+
+- Use the object list beneath Pages to select objects, even when they're hidden behind another object. Move them forward or backward, or send them directly to the front or back.
+- Select a text box in the list and choose Edit text to edit it without changing its order. It appears in front temporarily while you edit.
+
 ## [0.5.0] - 2026-12-20
 
 - Choose US Letter or A4 paper in portrait or landscape using Page setup above the page. All pages use the same setting, including when printing or saving a PDF.

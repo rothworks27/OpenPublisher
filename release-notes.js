@@ -1,6 +1,14 @@
 // Generated from CHANGELOG.md. Run npm run releases:build after editing it.
 window.OPENPUBLISHER_RELEASES = [
   {
+    "version": "0.6.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Use the object list beneath Pages to select objects, even when they're hidden behind another object. Move them forward or backward, or send them directly to the front or back.",
+      "Select a text box in the list and choose Edit text to edit it without changing its order. It appears in front temporarily while you edit."
+    ]
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-20",
     "changes": [
