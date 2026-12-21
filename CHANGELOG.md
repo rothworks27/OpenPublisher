@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.0] - 2026-12-20
+
+- Choose US Letter or A4 paper in portrait or landscape using Page setup above the page. All pages use the same setting, including when printing or saving a PDF.
+- If an object will extend beyond the new page, you'll see a warning before applying the change. The object stays in your project, and you can undo the page setup change.
+
 ## [0.4.0] - 2026-12-20
 
 - Undo and redo let you reverse edits, formatting, page changes, and moving or deleting objects. Use the toolbar or Ctrl/Cmd+Z and Ctrl+Y or Ctrl/Cmd+Shift+Z.

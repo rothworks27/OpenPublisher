@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f2">
   <title>OpenPublisher — make something meaningful</title>
-  <link rel="stylesheet" href="styles.css?v=0.4.0">
-  <script src="release-notes.js?v=0.4.0" defer></script>
-  <script src="app.js?v=0.4.0" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0.5.0">
+  <script src="release-notes.js?v=0.5.0" defer></script>
+  <script src="app.js?v=0.5.0" defer></script>
+  <style id="print-page-size"></style>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg">
@@ -108,7 +109,7 @@
       </section>
       <div class="canvas-area" id="canvas-area">
         <div class="canvas-heading"><div><span class="canvas-kicker">THE CREATIVE SPACE</span><h1>Made for your moments<span>.</span></h1></div><button class="template-link" id="choose-template"><svg><use href="#i-sparkle"/></svg> Start with a template <svg class="small-chevron"><use href="#i-chevron"/></svg></button></div>
-        <div class="page-meta"><span id="page-label">PAGE 1</span><span>US LETTER · PORTRAIT</span></div>
+        <div class="page-meta"><span id="page-label">PAGE 1</span><button id="show-page-setup" class="page-setup-link"><span id="page-setup-label">US Letter · portrait</span> · Page setup</button></div>
         <div class="page-wrap" id="page-wrap"><div class="page" id="page" aria-label="Publication page"></div></div>
         <div class="canvas-footer"><span>Made with care, by you <span class="heart">♥</span></span><span>YOUR IDEAS, BEAUTIFULLY ON PAPER</span></div>
       </div>
@@ -118,6 +119,16 @@
 
   <input type="file" id="image-input" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
   <input type="file" id="project-input" accept=".openpublisher,application/json" hidden>
+  <dialog id="page-setup-dialog" aria-labelledby="page-setup-title">
+    <div class="dialog-header"><div><p class="eyebrow">YOUR DOCUMENT</p><h2 id="page-setup-title">Page setup</h2><p>Choose the size and orientation for every page.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
+    <div class="page-setup-fields">
+      <label>Paper size<select id="paper-size"><option value="letter">US Letter (8.5 × 11 in)</option><option value="a4">A4 (210 × 297 mm)</option></select></label>
+      <label>Orientation<select id="paper-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+    </div>
+    <p id="page-setup-warning" class="page-setup-warning" role="status" aria-live="polite"></p>
+    <p class="feedback-note">Objects stay in their original positions. Check the paper size and orientation in your printer's settings, too.</p>
+    <div class="overflow-actions"><button class="button button-quiet close-dialog">Cancel</button><button class="button button-primary" id="apply-page-setup">Apply</button></div>
+  </dialog>
   <dialog id="template-dialog">
     <div class="dialog-header"><div><p class="eyebrow">A FRESH START</p><h2>What will you create?</h2><p>Choose a starting point. You can make it your own from there.</p></div><button class="close-dialog" aria-label="Close">×</button></div>
     <div class="template-grid">

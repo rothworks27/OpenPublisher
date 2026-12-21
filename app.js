@@ -1,8 +1,12 @@
 (() => {
   "use strict";
 
-  const WIDTH = 816;
-  const HEIGHT = 1056;
+  const PAGE_SIZES = {
+    letter: { label: "US Letter", width: 8.5 * 96, height: 11 * 96, printWidth: "8.5in", printHeight: "11in" },
+    a4: { label: "A4", width: 210 * 96 / 25.4, height: 297 * 96 / 25.4, printWidth: "210mm", printHeight: "297mm" }
+  };
+  const DEFAULT_SETUP = { size: "letter", orientation: "portrait" };
+  const ELEMENT_BOUND = PAGE_SIZES.a4.height * 2;
   const STORAGE_KEY = "openpublisher.document.v1";
   const HISTORY_LIMIT = 50;
   const HISTORY_BYTES = 32 * 1024 * 1024;
@@ -163,15 +167,18 @@
 
   function validateDocument(input) {
     if (!input || typeof input.name !== "string" || !Array.isArray(input.pages) || input.pages.length < 1 || input.pages.length > 100) throw new Error("Invalid project");
+    const setup = input.pageSetup === undefined ? DEFAULT_SETUP : input.pageSetup;
+    if (!setup || !Object.hasOwn(PAGE_SIZES, setup.size) || !["portrait", "landscape"].includes(setup.orientation)) throw new Error("Invalid page setup");
     const fonts = ["Georgia", "Arial", "Verdana", "Times New Roman", "Trebuchet MS", "Courier New"];
     const color = (value, fallback) => typeof value === "string" && (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value) || value === "transparent") ? value : fallback;
     return {
       name: input.name.slice(0, 120),
+      pageSetup: { size: setup.size, orientation: setup.orientation },
       pages: input.pages.map((p) => {
         if (!p || !Array.isArray(p.elements) || p.elements.length > 500) throw new Error("Invalid page");
         return page(p.elements.map((e) => {
           if (!e || !["text", "shape", "image"].includes(e.type) || !["x", "y", "w", "h"].every((key) => Number.isFinite(e[key]))) throw new Error("Invalid element");
-          const item = { id: uid(), type: e.type, x: clamp(e.x, -WIDTH, WIDTH), y: clamp(e.y, -HEIGHT, HEIGHT), w: clamp(e.w, 10, WIDTH * 2), h: clamp(e.h, 10, HEIGHT * 2) };
+          const item = { id: uid(), type: e.type, x: clamp(e.x, -ELEMENT_BOUND, ELEMENT_BOUND), y: clamp(e.y, -ELEMENT_BOUND, ELEMENT_BOUND), w: clamp(e.w, 10, ELEMENT_BOUND), h: clamp(e.h, 10, ELEMENT_BOUND) };
           if (e.type === "text") {
             if (typeof e.html !== "string" || e.html.length > 1000000) throw new Error("Invalid text");
             Object.assign(item, { html: cleanHTML(e.html), font: fonts.includes(e.font) ? e.font : "Georgia", size: clamp(Number(e.size) || 20, 8, 120), color: color(e.color, "#354b3c"), align: ["left", "center", "right"].includes(e.align) ? e.align : "left" });
@@ -208,6 +215,12 @@
   }
   function current() { return doc.pages[currentPage]; }
   function selected() { return current().elements.find((item) => item.id === selectedId); }
+  function pageDimensions(setup = doc.pageSetup || DEFAULT_SETUP) {
+    const size = PAGE_SIZES[setup.size];
+    return setup.orientation === "landscape"
+      ? { width: size.height, height: size.width, printWidth: size.printHeight, printHeight: size.printWidth }
+      : { width: size.width, height: size.height, printWidth: size.printWidth, printHeight: size.printHeight };
+  }
 
   function historyFocus() {
     return { page: current(), selectedId };
@@ -221,6 +234,7 @@
         .reduce((sum, value) => sum + (typeof value === "string" ? value.length : 0), 0);
     }
     if (action.kind === "name") return 2 * (action.before.length + action.after.length);
+    if (action.kind === "setup") return 0;
     if (action.item) return historyItemCost(action.item);
     return action.page.elements.reduce((sum, item) => sum + historyItemCost(item), 0);
   }
@@ -282,6 +296,8 @@
       Object.assign(action.item, undoing ? action.before : action.after);
     } else if (action.kind === "name") {
       doc.name = undoing ? action.before : action.after;
+    } else if (action.kind === "setup") {
+      doc.pageSetup = { ...(undoing ? action.before : action.after) };
     } else if (action.kind === "add-item" || action.kind === "remove-item") {
       const insert = (action.kind === "add-item") !== undoing;
       const index = action.page.elements.indexOf(action.item);
@@ -423,6 +439,8 @@
   }
   function renderThumbnails() {
     const list = $("#page-list");
+    const dimensions = pageDimensions();
+    const scale = Math.min(79 / dimensions.width, 102 / dimensions.height);
     list.replaceChildren();
     doc.pages.forEach((p, index) => {
       const row = document.createElement("div");
@@ -435,13 +453,18 @@
       number.textContent = index + 1;
       const thumb = document.createElement("div");
       thumb.className = "thumbnail";
+      thumb.style.width = `${dimensions.width * scale}px`;
+      thumb.style.height = `${dimensions.height * scale}px`;
       const content = document.createElement("div");
       content.className = "thumbnail-content";
+      content.style.width = `${dimensions.width}px`;
+      content.style.height = `${dimensions.height}px`;
+      content.style.transform = `scale(${scale})`;
       content.append(...p.elements.map((item) => elementNode(item)));
       thumb.append(content);
       const details = document.createElement("div");
       details.className = "page-item-details";
-      details.innerHTML = `<strong>Page ${index + 1}</strong>Letter`;
+      details.innerHTML = `<strong>Page ${index + 1}</strong>${PAGE_SIZES[(doc.pageSetup || DEFAULT_SETUP).size].label}`;
       if (doc.pages.length > 1) {
         const remove = document.createElement("button");
         remove.className = "page-delete";
@@ -488,13 +511,22 @@
     }
   }
   function updateZoom() {
-    if (fitMode) zoom = clamp(($("#canvas-area").clientWidth - 96) / WIDTH, .3, 1);
+    const { width, height } = pageDimensions();
+    if (fitMode) zoom = clamp(($("#canvas-area").clientWidth - 96) / width, .3, 1);
     $("#page").style.transform = `scale(${zoom})`;
-    $("#page-wrap").style.width = `${WIDTH * zoom}px`;
-    $("#page-wrap").style.height = `${HEIGHT * zoom}px`;
+    $("#page-wrap").style.width = `${width * zoom}px`;
+    $("#page-wrap").style.height = `${height * zoom}px`;
+    $(".page-meta").style.width = `min(100%, ${width * zoom}px)`;
+    $(".canvas-footer").style.width = `min(100%, ${width * zoom}px)`;
     $("#zoom-label").textContent = `${Math.round(zoom * 100)}%`;
   }
   function render() {
+    const setup = doc.pageSetup || DEFAULT_SETUP;
+    const { width, height, printWidth, printHeight } = pageDimensions(setup);
+    document.documentElement.style.setProperty("--page-width", `${width}px`);
+    document.documentElement.style.setProperty("--page-height", `${height}px`);
+    $("#print-page-size").textContent = `@page { size: ${printWidth} ${printHeight}; margin: 0; }`;
+    $("#page-setup-label").textContent = `${PAGE_SIZES[setup.size].label} · ${setup.orientation}`;
     $("#document-name").value = doc.name;
     renderPage(); renderThumbnails(); updateZoom();
   }
@@ -559,7 +591,8 @@
     const item = selected();
     if (!item) return;
     endEditing();
-    const copy = { ...item, id: uid(), x: clamp(item.x + 20, 0, WIDTH - 20), y: clamp(item.y + 20, 0, HEIGHT - 20) };
+    const { width, height } = pageDimensions();
+    const copy = { ...item, id: uid(), x: clamp(item.x + 20, 0, width - 20), y: clamp(item.y + 20, 0, height - 20) };
     addElement(copy);
   }
 
@@ -578,17 +611,18 @@
     event.preventDefault();
     const startX = event.clientX, startY = event.clientY;
     const initial = { x: item.x, y: item.y, w: item.w, h: item.h };
+    const { width, height } = pageDimensions();
     const publicationPage = current();
     const active = $("#page").querySelector(`[data-id="${item.id}"]`);
     active.setPointerCapture(event.pointerId);
     const move = (e) => {
       const dx = (e.clientX - startX) / zoom, dy = (e.clientY - startY) / zoom;
       if (resize) {
-        item.w = clamp(initial.w + dx, 20, WIDTH - item.x);
-        item.h = clamp(initial.h + dy, 20, HEIGHT - item.y);
+        item.w = clamp(initial.w + dx, 20, Math.max(20, width - item.x));
+        item.h = clamp(initial.h + dy, 20, Math.max(20, height - item.y));
       } else {
-        item.x = clamp(initial.x + dx, 0, Math.max(0, WIDTH - item.w));
-        item.y = clamp(initial.y + dy, 0, Math.max(0, HEIGHT - item.h));
+        item.x = clamp(initial.x + dx, 0, Math.max(0, width - item.w));
+        item.y = clamp(initial.y + dy, 0, Math.max(0, height - item.h));
       }
       Object.assign(active.style, { left: `${item.x}px`, top: `${item.y}px`, width: `${item.w}px`, height: `${item.h}px` });
       if (resize) updateOverflowIndicator(active);
@@ -740,6 +774,46 @@
   $("#zoom-fit").addEventListener("click", () => { fitMode = true; updateZoom(); });
   window.addEventListener("resize", updateZoom);
   window.addEventListener("beforeunload", saveLocal);
+  function chosenPageSetup() {
+    return { size: $("#paper-size").value, orientation: $("#paper-orientation").value };
+  }
+  function countOutsidePage(setup) {
+    const { width, height } = pageDimensions(setup);
+    return doc.pages.reduce((count, publicationPage) => count + publicationPage.elements.filter(item =>
+      item.x < 0 || item.y < 0 || item.x + item.w > width || item.y + item.h > height
+    ).length, 0);
+  }
+  function updatePageSetupWarning() {
+    const count = countOutsidePage(chosenPageSetup());
+    $("#page-setup-warning").textContent = count
+      ? `${count} object${count === 1 ? "" : "s"} would extend beyond the page and may not print. Your content will not be deleted.`
+      : "";
+  }
+  $("#show-page-setup").addEventListener("click", () => {
+    const setup = doc.pageSetup || DEFAULT_SETUP;
+    $("#paper-size").value = setup.size;
+    $("#paper-orientation").value = setup.orientation;
+    updatePageSetupWarning();
+    $("#page-setup-dialog").showModal();
+  });
+  $("#paper-size").addEventListener("change", updatePageSetupWarning);
+  $("#paper-orientation").addEventListener("change", updatePageSetupWarning);
+  $("#apply-page-setup").addEventListener("click", () => {
+    const before = doc.pageSetup || DEFAULT_SETUP;
+    const after = chosenPageSetup();
+    if (before.size === after.size && before.orientation === after.orientation) {
+      $("#page-setup-dialog").close();
+      return;
+    }
+    const count = countOutsidePage(after);
+    if (count && !confirm(`${count} object${count === 1 ? "" : "s"} will extend beyond the page and may not print. The content will be kept. Change the page setup anyway?`)) return;
+    endEditing();
+    const focus = historyFocus();
+    doc.pageSetup = after;
+    recordHistory({ kind: "setup", before: { ...before }, after: { ...after }, beforeFocus: focus, afterFocus: focus });
+    $("#page-setup-dialog").close();
+    changed(); render();
+  });
   document.addEventListener("keydown", (event) => {
     if (document.querySelector("dialog[open]") || event.isComposing) return;
     const historyKey = (event.ctrlKey || event.metaKey) && !event.altKey &&
