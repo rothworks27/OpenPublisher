@@ -9,6 +9,7 @@ Open `index.html` in Microsoft Edge, Chrome, or another current browser. The sam
 - Double-click a text box to edit it. Select a box to move it, resize it, or format its contents.
 - Use the toolbar's **Undo** and **Redo** buttons, or Ctrl/Cmd+Z and Ctrl+Y or Ctrl/Cmd+Shift+Z. History resets when you reload or open a different document.
 - Use the left-hand tools to add text, images, shapes, and pages.
+- New objects look for open space on the page. If the page is crowded, they may still cover something; drag them to another spot if needed. New trifold text boxes are sized for a panel.
 - Use **Objects on this page** beneath the page list to select overlapping objects and change their front-to-back order. Select a covered text box and choose **Edit text** to edit it without changing its order.
 - To work with several objects, Shift-click them on the page, or turn on **Select multiple** and choose them in the object list. Use **Select all** or **Clear** as needed. Drag a selected object to move the selection together, or use Duplicate or Delete. Select one object to resize or format it.
 - Use **Copy**, **Cut**, and **Paste** in the object list, or Ctrl/Cmd+C, X, and V, to reuse selected objects on this page or another. Text editing keeps its usual clipboard behavior. The system clipboard may be shared or synced by your device. If access is denied, Copy and Paste can use a temporary in-app copy; Cut leaves the originals in place.

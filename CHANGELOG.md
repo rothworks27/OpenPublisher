@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.12.2] - 2026-12-20
+
+- New text, shapes, and images now look for open space rather than always appearing in the same spot. On a crowded page, you may still need to move the new object.
+- New text boxes in a trifold are sized to fit a panel and placed without crossing a fold when space allows.
+
 ## [0.12.1] - 2026-12-20
 
 - In narrow windows, formatting tools now wrap onto another line instead of hiding offscreen. Page labels are easier to read too.
